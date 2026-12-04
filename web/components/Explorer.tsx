@@ -5,6 +5,7 @@ import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector, { todayInMadrid } from "./DaySelector";
 import Onboarding from "./Onboarding";
+import AliasSheet from "./AliasSheet";
 import PuntosSheet from "./PuntosSheet";
 import RescueCelebration from "./RescueCelebration";
 import PublicarLauncher from "./publicar/PublicarLauncher";
@@ -17,7 +18,7 @@ import { DAY_COLORS } from "@/lib/days";
 import { useT } from "@/lib/i18n";
 import Header from "./Header";
 import Toast from "./Toast";
-import { matchMySearches, myCompletedRescue, type SearchMatch } from "@/lib/realtime";
+import { matchMySearches, myCompletedRescue, noticePublished, type PublishedNotice, type SearchMatch } from "@/lib/realtime";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
@@ -27,12 +28,17 @@ import { aplicarFiltro } from "@/lib/busqueda";
 import type { Item } from "@/lib/types";
 
 export default function Explorer() {
-  // Aviso de búsqueda guardada: el mueble nuevo llega por Realtime y se compara
-  // con mis búsquedas (ver lib/realtime.ts).
-  const [toast, setToast] = useState<SearchMatch | null>(null);
+  // Aviso de mueble nuevo: llega por Realtime y se compara con mis búsquedas
+  // (ver lib/realtime.ts). Si no casa con ninguna, avisa igual «X ha publicado …»
+  // cuando lo publica otro vecino.
+  const [toast, setToast] = useState<SearchMatch | PublishedNotice | null>(null);
   const originRef = useRef<[number, number] | null>(null);
   const onNewItem = useCallback((item: Item) => {
-    matchMySearches(item, originRef.current).then((m) => m && setToast(m));
+    (async () => {
+      const origin = originRef.current;
+      const aviso = (await matchMySearches(item, origin)) ?? (await noticePublished(item, origin));
+      if (aviso) setToast(aviso);
+    })().catch((e) => console.error("[aviso]", e));
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
   // Rescate real visto desde el móvil del rescatador: el donante valida el código en su
@@ -41,7 +47,9 @@ export default function Explorer() {
   const onRescued = useCallback((item: Item) => rescuedRef.current(item), []);
   const { items: allItems, source, refresh } = useItems(onNewItem, onRescued);
   const { portal, setPortal } = usePortal();
-  const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions } = useProfile(portal?.day ?? null);
+  const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions, uid, setAlias } = useProfile(
+    portal?.day ?? null,
+  );
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
@@ -65,6 +73,11 @@ export default function Explorer() {
   const [preview, setPreview] = useState<PortalDay | null>(null);
   const [tonight, setTonight] = useState(false);
   const [bannerClosed, setBannerClosed] = useState(false);
+  // Nombre del vecino: se pide después del portal (el onboarding va primero, como antes),
+  // solo con Supabase (uid) y si todavía no tiene alias. «Ahora no» lo deja para la chapa.
+  const [aliasOpen, setAliasOpen] = useState(false);
+  const [aliasSkipped, setAliasSkipped] = useState(false);
+  const showAlias = uid !== null && !onboarding && (aliasOpen || (!profile.alias && !aliasSkipped));
 
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const shown = (onboarding && preview) || portal;
@@ -178,6 +191,7 @@ export default function Explorer() {
           tonight={route}
           onExitTonight={() => setTonight(false)}
           onRescue={source === "mock" ? rescue : undefined}
+          me={uid}
         />
       )}
 
@@ -229,9 +243,32 @@ export default function Explorer() {
 
       {celebration && <RescueCelebration {...celebration} onClose={() => setCelebration(null)} />}
 
+      {showAlias && (
+        <AliasSheet
+          initial={profile.alias}
+          onSave={setAlias}
+          onClose={() => {
+            setAliasOpen(false);
+            setAliasSkipped(true);
+          }}
+        />
+      )}
+
       <div
         className={`absolute left-4 z-10 flex flex-col items-start gap-2 ${tonight ? "top-[5.75rem]" : "top-[9.5rem]"}`}
       >
+        {uid !== null && !onboarding && (
+          <button
+            type="button"
+            onClick={() => setAliasOpen(true)}
+            className="flex max-w-[60vw] items-center gap-1.5 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs font-medium text-neutral-100 shadow backdrop-blur"
+          >
+            <span aria-hidden>👤</span>
+            <span className="truncate">
+              {profile.alias ? t("alias.chip", { alias: profile.alias }) : t("alias.chipEmpty")}
+            </span>
+          </button>
+        )}
         {!onboarding && (
           <button
             type="button"

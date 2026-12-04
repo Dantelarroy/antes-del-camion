@@ -39,6 +39,10 @@ const es = {
   "sheet.reserved": "Ya está reservado",
   "sheet.pickup": "Recogida: {day} 20-22 h",
   "sheet.close": "Cerrar",
+  "who.postedBy": "Publicado por {name}",
+  "who.reservedBy": "Reservado por {name}",
+  "who.you": "ti",
+  "who.neighbour": "un vecino",
   "sheet.expand": "Expandir",
   "sheet.collapse": "Contraer",
   "size.pequeno": "Pequeño · 1 persona",
@@ -105,6 +109,16 @@ const es = {
   "points.rescued": "{n} rescatados",
   "mock": "datos de prueba",
 
+  "alias.title": "¿Cómo te llamas?",
+  "alias.subtitle": "Así tus vecinos sabrán quién publica cada mueble y quién lo reserva.",
+  "alias.placeholder": "Tu nombre o apodo",
+  "alias.save": "Guardar",
+  "alias.saving": "Guardando…",
+  "alias.later": "Ahora no",
+  "alias.errLen": "Escribe entre 1 y 20 caracteres.",
+  "alias.chip": "Eres {alias}",
+  "alias.chipEmpty": "¿Cómo te llamas?",
+
   "pts.hello": "Hola, {name}",
   "pts.title": "Tus puntos",
   "pts.points": "puntos",
@@ -143,6 +157,8 @@ const es = {
   "cel.pointsWord": "puntos",
 
   "toast.wanted": "buscabas «{q}»",
+  "toast.published": "{name} ha publicado {item}",
+  "toast.someone": "Un vecino",
 
   "nr.title": "Esto no va a la calle",
   "nr.lead": "Llévalo a un punto verde: allí lo reciclan bien y es gratis.",
@@ -222,6 +238,10 @@ const ca: Record<StringKey, string> = {
   "sheet.reserved": "Ja està reservat",
   "sheet.pickup": "Recollida: {day} 20-22 h",
   "sheet.close": "Tancar",
+  "who.postedBy": "Publicat per {name}",
+  "who.reservedBy": "Reservat per {name}",
+  "who.you": "tu",
+  "who.neighbour": "un veí",
   "sheet.expand": "Desplegar",
   "sheet.collapse": "Plegar",
   "size.pequeno": "Petit · 1 persona",
@@ -288,6 +308,16 @@ const ca: Record<StringKey, string> = {
   "points.rescued": "{n} rescatats",
   "mock": "dades de prova",
 
+  "alias.title": "Com et dius?",
+  "alias.subtitle": "Així els teus veïns sabran qui publica cada moble i qui el reserva.",
+  "alias.placeholder": "El teu nom o sobrenom",
+  "alias.save": "Desa",
+  "alias.saving": "Desant…",
+  "alias.later": "Ara no",
+  "alias.errLen": "Escriu entre 1 i 20 caràcters.",
+  "alias.chip": "Ets {alias}",
+  "alias.chipEmpty": "Com et dius?",
+
   "pts.hello": "Hola, {name}",
   "pts.title": "Els teus punts",
   "pts.points": "punts",
@@ -326,6 +356,8 @@ const ca: Record<StringKey, string> = {
   "cel.pointsWord": "punts",
 
   "toast.wanted": "buscaves «{q}»",
+  "toast.published": "{name} ha publicat {item}",
+  "toast.someone": "Un veí",
 
   "nr.title": "Això no va al carrer",
   "nr.lead": "Porta-ho a un punt verd: allà el reciclen bé i és gratuït.",
@@ -403,6 +435,10 @@ const en: Record<StringKey, string> = {
   "sheet.reserved": "Already reserved",
   "sheet.pickup": "Collection: {day} 8-10 pm",
   "sheet.close": "Close",
+  "who.postedBy": "Posted by {name}",
+  "who.reservedBy": "Reserved by {name}",
+  "who.you": "you",
+  "who.neighbour": "a neighbour",
   "sheet.expand": "Expand",
   "sheet.collapse": "Collapse",
   "size.pequeno": "Small · 1 person",
@@ -469,6 +505,16 @@ const en: Record<StringKey, string> = {
   "points.rescued": "{n} rescued",
   "mock": "test data",
 
+  "alias.title": "What's your name?",
+  "alias.subtitle": "So your neighbours know who posted each item and who reserved it.",
+  "alias.placeholder": "Your name or nickname",
+  "alias.save": "Save",
+  "alias.saving": "Saving…",
+  "alias.later": "Not now",
+  "alias.errLen": "Use between 1 and 20 characters.",
+  "alias.chip": "You're {alias}",
+  "alias.chipEmpty": "What's your name?",
+
   "pts.hello": "Hi, {name}",
   "pts.title": "Your points",
   "pts.points": "points",
@@ -507,6 +553,8 @@ const en: Record<StringKey, string> = {
   "cel.pointsWord": "points",
 
   "toast.wanted": "you were looking for «{q}»",
+  "toast.published": "{name} posted {item}",
+  "toast.someone": "A neighbour",
 
   "nr.title": "This doesn't go on the street",
   "nr.lead": "Take it to a green point: they recycle it properly, for free.",
@@ -576,4 +624,5 @@ export const SERVER_ERRORS: [RegExp, StringKey][] = [
   [/tramo de tu portal/i, "err.noTramo"],
   [/Te faltan \d+ puntos/i, "pts.missing"],
   [/d[oó]nde est[aá] tu portal en el mapa/i, "err.noCoords"],
+  [/alias_len/i, "alias.errLen"],
 ];

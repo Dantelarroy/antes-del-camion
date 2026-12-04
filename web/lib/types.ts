@@ -47,6 +47,10 @@ export interface Item {
   deadline_at: string | null; // ISO, día D a las 20:00; null en «a demanda»
   status: ItemStatus;
   created_at?: string;
+  // Identidad (no son columnas de `items`: los añade useItems con Supabase; undefined en modo demo).
+  owner_alias?: string | null; // alias de quien lo publicó (null si no puso nombre)
+  collector_alias?: string | null; // alias de quien lo tiene reservado (solo si status = reservado)
+  reserved_by_me?: boolean; // la reserva activa es mía
 }
 
 /** Propiedades de cada polígono de data/calendar.geojson (frente C). */
