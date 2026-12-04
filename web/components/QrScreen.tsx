@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { setLang, useT } from "@/lib/i18n";
+import { LANGS, setLang, useT } from "@/lib/i18n";
 
 /** URL pública por defecto (README, feat/a-deploy-final). */
 const PRODUCTION_URL = "https://antes-del-camion.vercel.app";
@@ -31,7 +31,7 @@ export default function QrScreen() {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-neutral-950 p-8 text-center">
       <div className="max-w-3xl">
         <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">
-          {lang === "ca" ? "Abans del camió" : "Antes del camión"}
+          {t("app.name")}
         </p>
         <h1 className="mt-3 text-4xl font-bold leading-tight text-neutral-50 md:text-6xl">{t("qr.title")}</h1>
       </div>
@@ -55,7 +55,7 @@ export default function QrScreen() {
       </div>
 
       <div className="flex gap-1 rounded-full bg-neutral-900 p-1 text-xs font-semibold">
-        {(["es", "ca"] as const).map((l) => (
+        {LANGS.map((l) => (
           <button
             key={l}
             type="button"

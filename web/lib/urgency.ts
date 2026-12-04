@@ -36,7 +36,22 @@ export function ringFraction(item: Item, now = Date.now()): number {
   return Math.max(0, Math.min(1, h / RING_WINDOW_H));
 }
 
-/** Texto corto de la cuenta atrás. */
+/** Cuenta atrás como clave de i18n + número (ver lib/i18n/strings.ts, «cd.*»). */
+export function countdownParts(
+  item: Item,
+  now = Date.now(),
+): { key: "cd.reserved" | "cd.sidewalk" | "cd.demanda" | "cd.min" | "cd.hours" | "cd.days"; n?: number } {
+  if (item.status === "reservado") return { key: "cd.reserved" };
+  if (item.status === "en_la_acera") return { key: "cd.sidewalk" };
+  const h = hoursLeft(item, now);
+  if (h === null) return { key: "cd.demanda" };
+  if (h <= 0) return { key: "cd.sidewalk" };
+  if (h < 1) return { key: "cd.min", n: Math.max(1, Math.round(h * 60)) };
+  if (h < 48) return { key: "cd.hours", n: Math.floor(h) };
+  return { key: "cd.days", n: Math.floor(h / 24) };
+}
+
+/** Texto corto de la cuenta atrás (castellano). */
 export function countdownLabel(item: Item, now = Date.now()): string {
   if (item.status === "reservado") return "Reservado";
   if (item.status === "en_la_acera") return "En la acera hasta las 22 h";

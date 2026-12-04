@@ -5,6 +5,7 @@ import { compressImage } from "@/lib/image";
 import type { FichaIA, FichaResponse } from "@/lib/ficha";
 import FichaChips, { FichaChipsSkeleton } from "./FichaChips";
 import NoRecogible from "./NoRecogible";
+import { useT } from "@/lib/i18n";
 
 type Phase =
   | { kind: "idle" }
@@ -21,6 +22,7 @@ export interface PublicarSheetProps {
 }
 
 export default function PublicarSheet({ onClose, onConfirm, origin = null }: PublicarSheetProps) {
+  const { t, err } = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [photo, setPhoto] = useState<Blob | null>(null);
@@ -58,14 +60,14 @@ export default function PublicarSheet({ onClose, onConfirm, origin = null }: Pub
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Publicar un trasto"
+        aria-label={t("pub.title")}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-neutral-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-neutral-100 shadow-2xl"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold tracking-tight">Publicar un trasto</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t("pub.title")}</h2>
           <button type="button" onClick={onClose} className="rounded-full px-3 py-1 text-sm text-neutral-400 hover:text-neutral-100">
-            Cerrar
+            {t("pub.close")}
           </button>
         </div>
 
@@ -92,7 +94,7 @@ export default function PublicarSheet({ onClose, onConfirm, origin = null }: Pub
             className="mb-3 flex h-44 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-neutral-700 text-neutral-400"
           >
             <span className="text-3xl">📷</span>
-            <span className="text-sm">Haz una foto del trasto</span>
+            <span className="text-sm">{t("pub.photo")}</span>
           </button>
         )}
 
@@ -100,10 +102,10 @@ export default function PublicarSheet({ onClose, onConfirm, origin = null }: Pub
 
         {phase.kind === "error" && (
           <div className="space-y-2 rounded-2xl bg-neutral-800/70 p-3 text-sm">
-            <p className="text-neutral-200">No pudimos leer la foto.</p>
-            <p className="text-xs text-neutral-500">{phase.message}</p>
+            <p className="text-neutral-200">{t("pub.readFail")}</p>
+            <p className="text-xs text-neutral-500">{err(phase.message)}</p>
             <button type="button" onClick={pickPhoto} className="rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-900">
-              Probar otra foto
+              {t("pub.retry")}
             </button>
           </div>
         )}
@@ -128,7 +130,7 @@ export default function PublicarSheet({ onClose, onConfirm, origin = null }: Pub
               onClick={() => photo && onConfirm?.(phase.ficha, photo)}
               className="mt-3 w-full rounded-full bg-neutral-100 py-3 text-sm font-semibold text-neutral-900 disabled:bg-neutral-800 disabled:text-neutral-500"
             >
-              Publicar
+              {t("pub.publish")}
             </button>
           </>
         )}
