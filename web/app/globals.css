@@ -46,6 +46,10 @@ body {
   cursor: pointer;
   transition: transform 150ms ease;
 }
+/* El marcador de MapLibre se posiciona con transform sobre position: absolute. */
+.maplibregl-marker.pin {
+  position: absolute;
+}
 .pin svg {
   position: absolute;
   inset: 0;
