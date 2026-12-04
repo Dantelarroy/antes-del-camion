@@ -4,7 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, Point } from "geojson";
-import { BCN_CENTER, MAP_STYLE, PIER_07 } from "@/lib/geo";
+import { BCN_CENTER, MAP_STYLE } from "@/lib/geo";
+import { DAY_COLORS } from "@/lib/days";
+import type { CollectionDay } from "@/lib/types";
 import type { Item } from "@/lib/types";
 import { renderPin } from "./pinMarker";
 
@@ -13,6 +15,8 @@ export interface MapViewProps {
   now: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Portal del vecino (onboarding). */
+  portal: { lat: number; lon: number; day: CollectionDay } | null;
 }
 
 const SOURCE = "items";
@@ -28,9 +32,10 @@ function toGeoJSON(items: Item[]): FeatureCollection<Point, { id: string }> {
   };
 }
 
-export default function MapView({ items, now, selectedId, onSelect }: MapViewProps) {
+export default function MapView({ items, now, selectedId, onSelect, portal }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const portalMarker = useRef<maplibregl.Marker | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; el: HTMLElement }>());
   const [ready, setReady] = useState(false);
 
@@ -65,10 +70,9 @@ export default function MapView({ items, now, selectedId, onSelect }: MapViewPro
       "top-right",
     );
 
-    // Marcador provisorio de "mi portal" (Pier 07) hasta que exista el onboarding.
-    const portal = document.createElement("div");
-    portal.className = "portal-marker";
-    new maplibregl.Marker({ element: portal }).setLngLat(PIER_07).addTo(map);
+    const portalEl = document.createElement("div");
+    portalEl.className = "portal-marker";
+    portalMarker.current = new maplibregl.Marker({ element: portalEl });
 
     map.on("load", () => {
       map.addSource(SOURCE, {
@@ -161,6 +165,7 @@ export default function MapView({ items, now, selectedId, onSelect }: MapViewPro
 
     return () => {
       markerCache.clear();
+      portalMarker.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -194,6 +199,28 @@ export default function MapView({ items, now, selectedId, onSelect }: MapViewPro
       duration: 600,
     });
   }, [selectedId, items, ready]);
+
+  // Portal del vecino: marcador con el color de su día y vuelo hasta él.
+  const portalKey = portal ? `${portal.lat},${portal.lon},${portal.day}` : "";
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = portalMarker.current;
+    if (!map || !marker) return;
+    if (!portal) {
+      marker.remove();
+      return;
+    }
+    marker.getElement().style.setProperty("--day", DAY_COLORS[portal.day]);
+    marker.setLngLat([portal.lon, portal.lat]).addTo(map);
+    map.flyTo({
+      center: [portal.lon, portal.lat],
+      zoom: 16,
+      padding: { top: 0, bottom: window.innerHeight * 0.4, left: 0, right: 0 },
+      duration: 1800,
+      essential: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalKey]);
 
   return <div ref={container} className="absolute inset-0" />;
 }
