@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { SearchMatch } from "@/lib/realtime";
 import { formatKm } from "@/lib/tonight";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   match: SearchMatch;
@@ -22,6 +23,7 @@ export default function Toast({ match, onOpen, onClose }: Props) {
     return () => clearTimeout(id);
   }, [onClose]);
 
+  const { t } = useT();
   const { item, query, distanceKm } = match;
   return (
     <div className="toast-in absolute inset-x-3 top-3 z-50 mx-auto max-w-lg" role="status" aria-live="polite">
@@ -38,9 +40,9 @@ export default function Toast({ match, onOpen, onClose }: Props) {
           <div className="min-w-0">
             <p className="truncate font-semibold">
               {item.ficha.que_es}
-              {distanceKm !== null && <span className="font-normal"> · a {formatKm(distanceKm)}</span>}
+              {distanceKm !== null && <span className="font-normal"> · {t("nr.away", { km: formatKm(distanceKm) })}</span>}
             </p>
-            <p className="truncate text-sm text-emerald-950/80">buscabas «{query}»</p>
+            <p className="truncate text-sm text-emerald-950/80">{t("toast.wanted", { q: query })}</p>
           </div>
         </button>
         <button type="button" onClick={onClose} aria-label="Cerrar aviso" className="shrink-0 rounded-full p-1.5 hover:bg-emerald-600/40">

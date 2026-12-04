@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Item } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { currentUserId, miReserva, reservar, validarRescate, yaLoBaje } from "@/lib/publicar";
+import { useT, getLang } from "@/lib/i18n";
 
 interface Props {
   item: Item;
@@ -19,10 +20,11 @@ const base =
 const btn = `w-full ${base}`;
 
 const hora = (iso: string) =>
-  new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+  new Date(iso).toLocaleTimeString(getLang() === "en" ? "en-GB" : `${getLang()}-ES`, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 
 /** Botones de reservar, validar el código y «Ya lo bajé» del detalle de un mueble. */
 export default function ItemActions({ item, now, onChanged }: Props) {
+  const { t, err } = useT();
   const [uid, setUid] = useState<string | null>(null);
   const [reserva, setReserva] = useState<Reserva | null>(null);
   const [code, setCode] = useState("");
@@ -49,8 +51,8 @@ export default function ItemActions({ item, now, onChanged }: Props) {
     setError(null);
     try {
       await action();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo falló");
+    } catch (e) {
+      setError(e instanceof Error ? err(e.message) : t("res.failed"));
     } finally {
       setBusy(false);
     }
@@ -62,9 +64,9 @@ export default function ItemActions({ item, now, onChanged }: Props) {
     return (
       <div className="space-y-1">
         <button type="button" disabled className={btn}>
-          Lo quiero
+          {t("sheet.want")}
         </button>
-        <p className="text-center text-xs text-neutral-500">Reservar necesita Supabase: estás viendo datos de prueba.</p>
+        <p className="text-center text-xs text-neutral-500">{t("res.needSupabase")}</p>
       </div>
     );
   }
@@ -73,9 +75,9 @@ export default function ItemActions({ item, now, onChanged }: Props) {
   if (puntos !== null) {
     return (
       <div className="space-y-3 rounded-2xl bg-emerald-500/10 p-4 text-center ring-1 ring-emerald-500/40">
-        <p className="text-lg font-semibold text-emerald-300">¡Rescatado! +{puntos} puntos para cada uno</p>
+        <p className="text-lg font-semibold text-emerald-300">{t("res.rescued", { n: puntos })}</p>
         <button type="button" className={btn} onClick={() => onChanged?.()}>
-          Listo
+          {t("res.done")}
         </button>
       </div>
     );
@@ -84,12 +86,12 @@ export default function ItemActions({ item, now, onChanged }: Props) {
   if (reserva) {
     return (
       <div className="space-y-1 rounded-2xl bg-neutral-800/70 p-4 text-center">
-        <p className="text-xs uppercase tracking-wide text-neutral-400">Tu código</p>
+        <p className="text-xs uppercase tracking-wide text-neutral-400">{t("res.yourCode")}</p>
         <p className="font-mono text-5xl font-bold tracking-[0.3em] text-neutral-50" aria-label={`Código ${reserva.code.split("").join(" ")}`}>
           {reserva.code}
         </p>
-        <p className="text-sm text-neutral-300">Reservado por 2 h · retirá en el portal</p>
-        <p className="text-xs text-neutral-500">Decíselo a quien lo publicó. Vence a las {hora(reserva.expires_at)}.</p>
+        <p className="text-sm text-neutral-300">{t("res.held")}</p>
+        <p className="text-xs text-neutral-500">{t("res.tellOwner", { time: hora(reserva.expires_at) })}</p>
       </div>
     );
   }
@@ -105,7 +107,7 @@ export default function ItemActions({ item, now, onChanged }: Props) {
           }}
         >
           <label htmlFor="codigo-rescate" className="block text-sm text-neutral-300">
-            Alguien lo reservó. Pedile su código al retirarlo:
+            {t("res.askCode")}
           </label>
           <div className="flex gap-2">
             <input
@@ -113,13 +115,13 @@ export default function ItemActions({ item, now, onChanged }: Props) {
               inputMode="numeric"
               autoComplete="off"
               maxLength={4}
-              placeholder="Código del rescatador"
+              placeholder={t("res.codePh")}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               className="min-w-0 flex-1 rounded-2xl bg-neutral-800 px-4 py-3 text-center font-mono text-lg tracking-[0.3em] text-neutral-50 placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-neutral-500"
             />
             <button type="submit" disabled={busy || code.length !== 4} className={`${base} shrink-0 px-5`}>
-              Validar
+              {t("res.validate")}
             </button>
           </div>
           {errorLine}
@@ -131,7 +133,7 @@ export default function ItemActions({ item, now, onChanged }: Props) {
       return (
         <div className="space-y-2">
           <button type="button" disabled={busy} className={btn} onClick={() => run(async () => (await yaLoBaje(item.id), onChanged?.()))}>
-            Ya lo bajé
+            {t("res.downstairs")}
           </button>
           {errorLine}
         </div>
@@ -140,8 +142,8 @@ export default function ItemActions({ item, now, onChanged }: Props) {
     return (
       <p className="rounded-2xl bg-neutral-800/70 p-3 text-center text-sm text-neutral-300">
         {item.status === "en_la_acera"
-          ? "Está en la acera: para el primero que llegue hasta las 22 h."
-          : "Es tu mueble. Cuando alguien lo reserve, te pedirá que valides su código."}
+          ? t("res.onSidewalk")
+          : t("res.yours")}
       </p>
     );
   }
@@ -160,7 +162,7 @@ export default function ItemActions({ item, now, onChanged }: Props) {
           })
         }
       >
-        {reservado ? "Ya está reservado" : busy ? "Reservando…" : "Lo quiero"}
+        {reservado ? t("sheet.reserved") : busy ? t("res.reserving") : t("sheet.want")}
       </button>
       {errorLine}
     </div>

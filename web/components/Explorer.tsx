@@ -218,8 +218,8 @@ export default function Explorer() {
             onClick={() => setShowPoints(true)}
             className="flex items-center gap-1.5 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs font-medium text-neutral-100 shadow backdrop-blur"
           >
-            ⭐ {profile.points} pts
-            <span className="text-neutral-400">· {profile.items_rescued} rescatados</span>
+            {t("points.chip", { n: profile.points })}
+            <span className="text-neutral-400">· {t("points.rescued", { n: profile.items_rescued })}</span>
           </button>
         )}
         {!onboarding && (

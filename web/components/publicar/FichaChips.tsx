@@ -2,17 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ESTADOS, type FichaIA, type MedidasCm } from "@/lib/ficha";
-
-const ESTADO_LABELS: Record<FichaIA["estado"], string> = {
-  bueno: "Buen estado",
-  usable: "Usable",
-  roto: "Roto",
-};
-
-const SIZE_LABELS: Record<FichaIA["size"], string> = {
-  pequeno: "Pequeño · 1 persona",
-  grande: "Grande · 2 personas",
-};
+import { useT, type Lang } from "@/lib/i18n";
 
 const LANGS = ["es", "ca", "en"] as const;
 
@@ -53,7 +43,7 @@ export function FichaChipsSkeleton() {
 
 const fmtMedidas = (m: MedidasCm) => {
   const parts = [m.ancho, m.alto, m.fondo].map((v) => (v == null ? "?" : String(v)));
-  return parts.every((p) => p === "?") ? "Sin medidas" : `${parts.join(" × ")} cm`;
+  return parts.every((p) => p === "?") ? null : `${parts.join(" × ")} cm`;
 };
 
 interface Props {
@@ -64,6 +54,7 @@ interface Props {
 }
 
 export default function FichaChips({ ficha, maxSize, onChange }: Props) {
+  const { t, lang } = useT();
   const set = (patch: Partial<FichaIA>) => onChange({ ...ficha, ...patch });
   const setMedida = (k: keyof MedidasCm, raw: string) => {
     const n = raw === "" ? null : Number(raw);
@@ -72,11 +63,11 @@ export default function FichaChips({ ficha, maxSize, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <Chip label="Qué es" value={ficha.titulo || "Sin título"}>
+      <Chip label={t("fc.what")} value={ficha.titulo || t("fc.noTitle")}>
         <input className={inputCls} value={ficha.titulo} onChange={(e) => set({ titulo: e.target.value })} />
       </Chip>
 
-      <Chip label="Estado" value={ESTADO_LABELS[ficha.estado]}>
+      <Chip label={t("fc.state")} value={t(`estado.${ficha.estado}`)}>
         <div className="flex gap-2">
           {ESTADOS.map((e) => (
             <button
@@ -87,13 +78,13 @@ export default function FichaChips({ ficha, maxSize, onChange }: Props) {
                 ficha.estado === e ? "bg-neutral-100 text-neutral-900" : "bg-neutral-800 text-neutral-300"
               }`}
             >
-              {ESTADO_LABELS[e]}
+              {t(`estado.${e}`)}
             </button>
           ))}
         </div>
       </Chip>
 
-      <Chip label="Medidas" value={fmtMedidas(ficha.medidas_cm)}>
+      <Chip label={t("fc.size")} value={fmtMedidas(ficha.medidas_cm) ?? t("fc.noDims")}>
         <div className="grid grid-cols-3 gap-2">
           {(["ancho", "alto", "fondo"] as const).map((k) => (
             <label key={k} className="text-[11px] text-neutral-500">
@@ -111,7 +102,7 @@ export default function FichaChips({ ficha, maxSize, onChange }: Props) {
         </div>
       </Chip>
 
-      <Chip label="Tamaño" value={SIZE_LABELS[ficha.size]}>
+      <Chip label={t("fc.dims")} value={t(`size.${ficha.size}`)}>
         {maxSize === "grande" ? (
           <div className="flex gap-2">
             {(["pequeno", "grande"] as const).map((s) => (
@@ -123,22 +114,22 @@ export default function FichaChips({ ficha, maxSize, onChange }: Props) {
                   ficha.size === s ? "bg-neutral-100 text-neutral-900" : "bg-neutral-800 text-neutral-300"
                 }`}
               >
-                {SIZE_LABELS[s]}
+                {t(`size.${s}`)}
               </button>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-neutral-500">El tamaño solo se puede bajar, no subir.</p>
+          <p className="text-xs text-neutral-500">{t("fc.sizeDown")}</p>
         )}
       </Chip>
 
       {ficha.kg != null && (
-        <Chip label="Peso aprox." value={`${ficha.kg} kg`}>
-          <p className="text-xs text-neutral-500">Solo informativo: no cuenta para nada.</p>
+        <Chip label={t("fc.weight")} value={`${ficha.kg} kg`}>
+          <p className="text-xs text-neutral-500">{t("fc.kgInfo")}</p>
         </Chip>
       )}
 
-      <Chip label="Texto" value={ficha.textos.es || "Sin texto"}>
+      <Chip label={t("fc.text")} value={ficha.textos[lang as Lang] || ficha.textos.es || t("fc.noText")}>
         {LANGS.map((lang) => (
           <label key={lang} className="block text-[11px] uppercase text-neutral-500">
             {lang}

@@ -7,6 +7,7 @@ import type { PortalDay } from "@/lib/calendar";
 import type { FichaIA } from "@/lib/ficha";
 import { publicarItem } from "@/lib/publicar";
 import { supabase } from "@/lib/supabase";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Portal del vecino (usePortal): define el día D y el tramo. */
@@ -24,6 +25,7 @@ export default function PublicarLauncher({ portal, onNeedPortal, onPublished, hi
   // «Quiere publicar»: si falta el portal, la hoja se abre sola al terminar el onboarding.
   const [wants, setWants] = useState(false);
   const [result, setResult] = useState<PublishState | null>(null);
+  const { t } = useT();
 
   if (hidden) return null;
 
@@ -47,7 +49,7 @@ export default function PublicarLauncher({ portal, onNeedPortal, onPublished, hi
           setWants(true);
           if (!portal) onNeedPortal();
         }}
-        aria-label="Publicar un trasto"
+        aria-label={t("pub.button")}
         className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-2xl text-neutral-900 shadow-lg"
       >
         📷
