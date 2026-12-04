@@ -49,4 +49,6 @@ export const MOCK_ITEMS: Item[] = [
   mock("m8", "Espejo de pared", "pequeno", 41.3955, 2.1612, "miercoles", 70, "anunciado", "la Dreta de l'Eixample"),
   mock("m9", "Silla de oficina", "pequeno", 41.4031, 2.1569, "martes", 15, "anunciado", "la Vila de Gràcia"),
   mock("m10", "Somier de 90", "grande", 41.4012, 2.1603, "lunes", null, "anunciado", "la Vila de Gràcia"),
+  mock("m11", "Silla plegable", "pequeno", 41.3868, 2.1795, "viernes", -0.2, "en_la_acera", "Sant Pere, Santa Caterina i la Ribera"),
+  mock("m12", "Mesa de comedor", "grande", 41.3829, 2.1712, "viernes", -0.8, "en_la_acera"),
 ];
