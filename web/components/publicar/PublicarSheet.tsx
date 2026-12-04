@@ -13,7 +13,7 @@ type Phase =
 
 export interface PublicarSheetProps {
   onClose: () => void;
-  /** Publicar de verdad (insert en Supabase con deadline) llega en el PR #41. */
+  /** Publicar de verdad (foto + insert con deadline): PublicarLauncher → lib/publicar.ts. */
   onConfirm?: (ficha: FichaIA, photo: Blob) => void;
 }
 

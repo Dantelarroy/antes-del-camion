@@ -5,13 +5,14 @@ import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector from "./DaySelector";
 import Onboarding from "./Onboarding";
+import PublicarLauncher from "./publicar/PublicarLauncher";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
 import type { PortalDay } from "@/lib/calendar";
 import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
 
 export default function Explorer() {
-  const { items, source } = useItems();
+  const { items, source, refresh } = useItems();
   const now = useNow();
   const { portal, setPortal } = usePortal();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -50,8 +51,15 @@ export default function Explorer() {
           onClose={portal ? () => (setPreview(null), setOnboarding(false)) : undefined}
         />
       ) : (
-        <ItemSheet items={items} now={now} selected={selected} onSelect={setSelectedId} />
+        <ItemSheet items={items} now={now} selected={selected} onSelect={setSelectedId} onChanged={refresh} />
       )}
+
+      <PublicarLauncher
+        portal={portal}
+        hidden={onboarding}
+        onNeedPortal={() => (setSelectedId(null), setOnboarding(true))}
+        onPublished={refresh}
+      />
 
       <div className="absolute left-4 top-[9.5rem] z-10 flex flex-col items-start gap-2">
         {portal && !onboarding && (
