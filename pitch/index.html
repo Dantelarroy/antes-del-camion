@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antes del camión · pitch</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  /* Misma base que la app (web/app/globals.css): fondo oscuro, texto claro, fuente del sistema.
+     El color se reserva para los días (Okabe-Ito, web/lib/days.ts). */
+  :root {
+    --bg: #0a0a0a;
+    --fg: #ededed;
+    --muted: #8a8a8a;
+    --faint: #2a2a2a;
+    --line: #1c1c1c;
+    --lunes: #E69F00;
+    --martes: #56B4E9;
+    --miercoles: #009E73;
+    --jueves: #F0E442;
+    --viernes: #CC79A7;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font); }
+  body { overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+  /* Cada slide es un lienzo fijo de 1920×1080 que se escala a la ventana. */
+  .deck { position: fixed; inset: 0; }
+  .slide {
+    position: absolute; top: 50%; left: 50%;
+    width: 1920px; height: 1080px;
+    padding: 120px 150px 0;
+    transform-origin: center center;
+    display: none; flex-direction: column;
+    background: var(--bg);
+  }
+  .slide.active { display: flex; }
+
+  .kicker { font-size: 26px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  h1 { font-size: 132px; line-height: 1; letter-spacing: -0.035em; font-weight: 800; }
+  h2 { font-size: 76px; line-height: 1.06; letter-spacing: -0.025em; font-weight: 750; margin-top: 28px; max-width: 1500px; }
+  .lead { font-size: 40px; line-height: 1.3; color: #bdbdbd; max-width: 1400px; }
+  .muted { color: var(--muted); }
+
+  /* Pie: marca y número, y fuentes en la misma slide que las cifras. */
+  .foot {
+    position: absolute; left: 150px; right: 150px; bottom: 56px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 60px;
+    font-size: 22px; color: var(--muted);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .brand svg { width: 36px; height: 36px; }
+  .src { font-size: 21px; line-height: 1.45; color: var(--muted); max-width: 1320px; }
+  .src b { color: #b5b5b5; font-weight: 600; }
+  .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .stripes { display: flex; height: 14px; width: 520px; border-radius: 7px; overflow: hidden; }
+  .stripes i { flex: 1; }
+
+  /* 1 · Portada */
+  .cover { justify-content: center; padding-top: 0; }
+  .cover .row { display: flex; align-items: center; gap: 56px; }
+  .cover .row svg { width: 200px; height: 200px; flex: none; }
+  .cover h1 { font-size: 150px; }
+  .cover .lead { margin-top: 56px; font-size: 46px; max-width: 1300px; }
+  .cover .stripes { margin-top: 64px; }
+
+  /* 2 · Cifras */
+  .stats { display: grid; grid-template-columns: 1.1fr 1fr 0.95fr; gap: 64px; margin-top: 80px; }
+  .stat .big { white-space: nowrap; font-size: 124px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .big small { font-size: 60px; letter-spacing: -0.02em; }
+  .stat .lbl { margin-top: 22px; font-size: 32px; line-height: 1.3; color: #bdbdbd; }
+  .stat.dim .big { color: #6f6f6f; }
+  .bar { margin-top: 72px; height: 26px; border-radius: 13px; background: var(--faint); overflow: hidden; width: 100%; }
+  .bar i { display: block; height: 100%; width: 32%; background: var(--fg); }
+  .bar-lbl { display: flex; justify-content: space-between; margin-top: 16px; font-size: 24px; color: var(--muted); }
+
+  /* 3 · Portal */
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 72px; }
+  .fact .big { white-space: nowrap; font-size: 112px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .fact .big span { color: #6f6f6f; }
+  .fact .lbl { margin-top: 18px; font-size: 32px; line-height: 1.3; color: #bdbdbd; }
+  .street { margin-top: 84px; }
+  .street .name { font-size: 30px; color: #bdbdbd; margin-bottom: 18px; }
+  .street .name b { color: var(--fg); }
+  .street .track { display: flex; gap: 8px; height: 92px; }
+  .seg { border-radius: 12px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font-size: 30px; font-weight: 700; color: #0a0a0a; }
+  .seg em { font-style: normal; font-weight: 600; opacity: 0.8; }
+  .gap { width: 60px; }
+  .here { position: relative; }
+  .here::after {
+    content: "n.º 26 · Pier 07 · aquí"; position: absolute; left: 50%; top: 108px; transform: translateX(-50%);
+    white-space: nowrap; font-size: 24px; font-weight: 600; color: var(--fg);
+  }
+  .here::before {
+    content: ""; position: absolute; left: 50%; top: 92px; width: 2px; height: 14px; background: var(--fg);
+  }
+
+  /* 4 · Solución */
+  .quote { font-size: 64px; line-height: 1.12; font-weight: 750; letter-spacing: -0.02em; margin-top: 28px; max-width: 1550px; }
+  .quote span { color: var(--muted); }
+  .feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 56px; margin-top: 84px; }
+  .feat div { border-top: 2px solid var(--faint); padding-top: 26px; }
+  .feat b { display: block; font-size: 36px; font-weight: 700; letter-spacing: -0.01em; }
+  .feat span { display: block; margin-top: 10px; font-size: 26px; line-height: 1.35; color: var(--muted); }
+
+  /* 5 · Incentivo */
+  .points { display: flex; gap: 40px; margin-top: 76px; }
+  .pt { flex: 1; border: 2px solid var(--faint); border-radius: 24px; padding: 34px 40px; }
+  .pt .big { white-space: nowrap; font-size: 112px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .pt .lbl { margin-top: 14px; font-size: 30px; color: #bdbdbd; line-height: 1.3; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 64px; }
+  .rules p { font-size: 30px; line-height: 1.4; color: #bdbdbd; }
+  .rules p b { color: var(--fg); }
+  .ask { border-left: 6px solid var(--fg); padding-left: 32px; }
+
+  /* 6 · Cierre */
+  .close { display: grid; grid-template-columns: 1fr 470px; gap: 110px; align-items: center; height: 760px; }
+  .close .big { font-size: 104px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; }
+  .close .big span { color: var(--muted); }
+  .close .tag { margin-top: 52px; font-size: 46px; line-height: 1.25; font-weight: 700; }
+  .qr { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .qr svg { width: 440px; height: 440px; border-radius: 24px; display: block; }
+  .qr .url { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); }
+  .qr .hint { font-size: 24px; color: var(--muted); text-align: center; line-height: 1.35; }
+
+  .hint-nav { position: fixed; right: 18px; bottom: 12px; font-size: 13px; color: #444; font-family: var(--font); }
+
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { height: auto; overflow: visible; background: var(--bg); }
+    .deck { position: static; }
+    .slide {
+      display: flex !important; position: relative; top: auto; left: auto;
+      transform: none !important; break-after: page; page-break-after: always;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .hint-nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- Logo reutilizable (mismo dibujo que pitch/logo.svg). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="portal-clip"><path d="M15 53V27a17 17 0 0 1 34 0v26z"/></clipPath>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#0a0a0a"/>
+      <g clip-path="url(#portal-clip)">
+        <rect x="15" y="8" width="7" height="46" fill="#E69F00"/>
+        <rect x="21.8" y="8" width="7" height="46" fill="#56B4E9"/>
+        <rect x="28.6" y="8" width="7" height="46" fill="#009E73"/>
+        <rect x="35.4" y="8" width="7" height="46" fill="#F0E442"/>
+        <rect x="42.2" y="8" width="6.8" height="46" fill="#CC79A7"/>
+      </g>
+      <rect x="9" y="53" width="46" height="3" rx="1.5" fill="#ededed"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="deck">
+
+  <!-- 1 · Portada -->
+  <section class="slide cover" aria-label="Portada">
+    <div class="row">
+      <svg aria-hidden="true"><use href="#logo"/></svg>
+      <h1>Antes del camión</h1>
+    </div>
+    <p class="lead">Cada noche, una Barcelona distinta saca sus trastos. Avisamos antes, para que un vecino lo rescate antes de que llegue a la acera.</p>
+    <div class="stripes" aria-hidden="true">
+      <i style="background:var(--lunes)"></i><i style="background:var(--martes)"></i><i style="background:var(--miercoles)"></i><i style="background:var(--jueves)"></i><i style="background:var(--viernes)"></i>
+    </div>
+    <div class="foot">
+      <span>Hacksprint AI for Barcelona · Pier 07 · 4 dic 2026</span>
+      <span class="num">1 / 6</span>
+    </div>
+  </section>
+
+  <!-- 2 · El problema en cifras -->
+  <section class="slide" aria-label="El problema">
+    <p class="kicker">El problema</p>
+    <h2>Un tercio de los trastos acaba en la calle fuera de su día.</h2>
+    <div class="stats">
+      <div class="stat dim">
+        <p class="big">26.600 <small>t</small></p>
+        <p class="lbl">de muebles y trastos recogidos en lo que va de 2026</p>
+      </div>
+      <div class="stat">
+        <p class="big">8.541 <small>t</small></p>
+        <p class="lbl">abandonadas fuera de su día: <b>el 32%</b>. Estorban, se mojan y dejan de servir.</p>
+      </div>
+      <div class="stat">
+        <p class="big">20-22 <small>h</small></p>
+        <p class="lbl">única franja para bajarlos, un solo día por semana</p>
+      </div>
+    </div>
+    <div class="bar" role="img" aria-label="32% de 26.600 toneladas"><i></i></div>
+    <div class="bar-lbl"><span>8.541 t fuera de día · 32%</span><span>26.600 t recogidas</span></div>
+    <div class="foot">
+      <p class="src"><b>Fuentes:</b> cifras de 20minutos (02/11/2026), con datos municipales. Franja de 20 a 22 h: Ajuntament de Barcelona, «Recogida de muebles y trastos viejos» (ajuntament.barcelona.cat/neteja-i-residus).</p>
+      <span class="num">2 / 6</span>
+    </div>
+  </section>
+
+  <!-- 3 · El día depende del portal -->
+  <section class="slide" aria-label="El día depende del portal">
+    <p class="kicker">Por qué pasa</p>
+    <h2>El día no lo decide tu barrio, ni tu calle: lo&nbsp;decide tu&nbsp;portal.</h2>
+    <div class="facts">
+      <div class="fact">
+        <p class="big">53 <span>de 57</span></p>
+        <p class="lbl">barrios mezclan varios días de recogida</p>
+      </div>
+      <div class="fact">
+        <p class="big">493 <span>de 4.168</span></p>
+        <p class="lbl">calles tienen más de un día según el número</p>
+      </div>
+    </div>
+    <div class="street">
+      <p class="name"><b>Via Laietana</b>, la calle de este edificio: tres días distintos</p>
+      <div class="track">
+        <div class="seg" style="flex:18;background:var(--martes)">1-18 <em>martes</em></div>
+        <div class="gap"></div>
+        <div class="seg here" style="flex:12;background:var(--jueves)">22-30 <em>jueves</em></div>
+        <div class="gap"></div>
+        <div class="seg" style="flex:29;background:var(--miercoles)">35-63 <em>miércoles</em></div>
+      </div>
+    </div>
+    <div class="foot">
+      <p class="src"><b>Fuente:</b> dataset comunitario jruizcabrejos/barcelona_trastos_eng (GPL-3.0), extraído del buscador oficial del Ajuntament de Barcelona en abril de 2026.</p>
+      <span class="num">3 / 6</span>
+    </div>
+  </section>
+
+  <!-- 4 · La solución -->
+  <section class="slide" aria-label="La solución">
+    <p class="kicker">Antes del camión</p>
+    <p class="quote">No falta gente que lo quiera: <span>falta un reloj compartido.</span></p>
+    <div class="feat">
+      <div><b>Foto → ficha con IA</b><span>Qué es, estado, medidas y tamaño, en ≈4 s.</span></div>
+      <div><b>Día por portal</b><span>La app calcula la fecha límite de cada mueble. Nadie elige días.</span></div>
+      <div><b>Mapa-calendario vivo</b><span>Cada portal pintado por su día; los muebles aparecen en tiempo real.</span></div>
+      <div><b>Reserva con código</b><span>Reserva de 2 h y un código de 4 dígitos que valida el rescate.</span></div>
+      <div><b>Modo «esta noche»</b><span>De 20 a 22 h, solo lo que está en la acera cerca de ti.</span></div>
+      <div><b>Búsquedas guardadas</b><span>«Silla para estudiar»: aviso en tiempo real cuando aparece una.</span></div>
+    </div>
+    <div class="foot">
+      <span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Antes del camión</span>
+      <span class="num">4 / 6</span>
+    </div>
+  </section>
+
+  <!-- 5 · El incentivo -->
+  <section class="slide" aria-label="El incentivo">
+    <p class="kicker">El incentivo</p>
+    <h2>Rescatar da puntos. Tirar, nunca.</h2>
+    <div class="points">
+      <div class="pt"><p class="big">1</p><p class="lbl">mueble pequeño<br><span class="muted">lo carga 1 persona</span></p></div>
+      <div class="pt"><p class="big">3</p><p class="lbl">mueble grande<br><span class="muted">hacen falta 2 personas</span></p></div>
+      <div class="pt"><p class="big">+1</p><p class="lbl">si se rescata en la acera<br><span class="muted">de 20 a 22 h</span></p></div>
+    </div>
+    <div class="rules">
+      <p>Los ganan <b>el donante y el rescatador por igual</b>, solo con el código validado. Se canjean en <b>comercios del barrio</b>: segunda mano, tapicerías, carpinterías y talleres.</p>
+      <p class="ask"><b>Propuesta al Ajuntament:</b> que un rescate verificado cuente como un uso de Punt Verd. Hoy esos usos bonifican la tasa de residuos del 1% (2 usos al año) al 14% (15 o más).</p>
+    </div>
+    <div class="foot">
+      <p class="src"><b>Fuente:</b> Ajuntament de Barcelona, «Xarxa de punts verds»: bonificación de hasta el 14% de la tasa de recogida de residuos domiciliarios (ajuntament.barcelona.cat/neteja-i-residus).</p>
+      <span class="num">5 / 6</span>
+    </div>
+  </section>
+
+  <!-- 6 · Cierre -->
+  <section class="slide" aria-label="Cierre">
+    <div class="close">
+      <div>
+        <p class="big">8.541 toneladas fuera de día. <span>No falta gente que las quiera: falta un reloj compartido.</span></p>
+        <p class="tag">Antes del camión es ese reloj.</p>
+      </div>
+      <div class="qr">
+        <!-- QR generado con qrcode (nivel M) para https://antes-del-camion.vercel.app -->
+        <svg role="img" aria-label="QR a https://antes-del-camion.vercel.app" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path fill="#ededed" d="M0 0h33v33H0z"/><path stroke="#0a0a0a" d="M2 2.5h7m3 0h1m1 0h1m2 0h6m1 0h7M2 3.5h1m5 0h1m2 0h1m1 0h1m5 0h1m2 0h1m1 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m5 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h5m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h3m1 0h4m1 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h1m1 0h6m1 0h1m2 0h1m1 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h1m3 0h2m1 0h1m2 0h1m1 0h1M2 10.5h1m1 0h5m7 0h6m2 0h5M3 11.5h2m2 0h1m3 0h1m1 0h2m3 0h5m1 0h3m3 0h1M3 12.5h1m1 0h2m1 0h1m1 0h4m3 0h1m1 0h1m2 0h2m1 0h2M2 13.5h1m1 0h1m4 0h2m3 0h1m1 0h2m2 0h1m3 0h4m1 0h1M4 14.5h2m1 0h2m1 0h2m2 0h1m2 0h3m3 0h1m3 0h2M2 15.5h1m3 0h2m1 0h2m1 0h2m1 0h2m1 0h1m2 0h6m3 0h1M5 16.5h1m1 0h5m1 0h1m1 0h5m2 0h1m1 0h1m1 0h3M3 17.5h2m1 0h2m4 0h1m2 0h1m1 0h1m2 0h2m3 0h2m2 0h1M2 18.5h3m1 0h1m1 0h4m2 0h1m1 0h2m1 0h1m5 0h1m1 0h2M2 19.5h6m2 0h5m3 0h1m1 0h7m1 0h1m1 0h1M2 20.5h1m1 0h1m1 0h3m1 0h1m1 0h3m2 0h1m4 0h1m5 0h1M2 21.5h1m2 0h1m1 0h1m2 0h2m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1m3 0h1M2 22.5h1m3 0h1m1 0h2m2 0h1m6 0h1m1 0h6m1 0h3M10 23.5h3m2 0h2m5 0h1m3 0h5M2 24.5h7m2 0h1m2 0h4m1 0h4m1 0h1m1 0h3M2 25.5h1m5 0h1m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m3 0h1m3 0h1M2 26.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h5m1 0h2M2 27.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h1m6 0h4M2 28.5h1m1 0h3m1 0h1m1 0h2m2 0h1m2 0h13M2 29.5h1m5 0h1m2 0h1m5 0h2m3 0h1m2 0h3m1 0h1M2 30.5h7m1 0h1m1 0h3m1 0h2m1 0h1m1 0h1m4 0h1m1 0h1"/></svg>
+        <p class="url">antes-del-camion.vercel.app</p>
+        <p class="hint">Escanea, escribe tu portal<br>y mira qué día te toca.</p>
+      </div>
+    </div>
+    <div class="foot">
+      <p class="src"><b>Fuente:</b> 20minutos (02/11/2026), con datos municipales. Día por portal: dataset jruizcabrejos/barcelona_trastos_eng (GPL-3.0).</p>
+      <span class="num">6 / 6</span>
+    </div>
+  </section>
+
+</main>
+<p class="hint-nav">← → · clic · F pantalla completa</p>
+
+<script>
+  // Navegación: flechas, espacio, clic (derecha avanza, izquierda vuelve), Inicio/Fin, F para pantalla completa.
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1);
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    for (const el of slides) el.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function show(n) {
+    i = Math.min(Math.max(n, 0), slides.length - 1);
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+  addEventListener('click', (e) => show(e.clientX < innerWidth * 0.3 ? i - 1 : i + 1));
+  addEventListener('hashchange', () => show(parseInt(location.hash.slice(1), 10) - 1 || 0));
+  fit();
+  show(i);
+</script>
+</body>
+</html>

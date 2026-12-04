@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t">
+  <title id="t">Antes del camión</title>
+  <!-- Portal de cinco franjas: un color por día de recogida (Okabe-Ito, igual que web/lib/days.ts). -->
+  <defs>
+    <clipPath id="portal">
+      <path d="M15 53V27a17 17 0 0 1 34 0v26z"/>
+    </clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0a0a0a"/>
+  <g clip-path="url(#portal)">
+    <rect x="15" y="8" width="7" height="46" fill="#E69F00"/>
+    <rect x="21.8" y="8" width="7" height="46" fill="#56B4E9"/>
+    <rect x="28.6" y="8" width="7" height="46" fill="#009E73"/>
+    <rect x="35.4" y="8" width="7" height="46" fill="#F0E442"/>
+    <rect x="42.2" y="8" width="6.8" height="46" fill="#CC79A7"/>
+  </g>
+  <rect x="9" y="53" width="46" height="3" rx="1.5" fill="#ededed"/>
+</svg>
