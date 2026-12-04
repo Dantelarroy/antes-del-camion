@@ -9,11 +9,13 @@ function escape(s: string) {
 }
 
 /** Miniatura con anillo de cuenta atrás. */
-export function renderPin(el: HTMLElement, item: Item, now: number, selected: boolean) {
+export function renderPin(el: HTMLElement, item: Item, now: number, selected: boolean, stop?: number) {
   const u = urgencyOf(item, now);
   const color = URGENCY_COLORS[u];
   const dash = C * ringFraction(item, now);
-  const thumb = item.photo_url
+  const thumb = stop
+    ? `<span class="pin-stop">${stop}</span>`
+    : item.photo_url
     ? `<img src="${escape(item.photo_url)}" alt="" />`
     : `<span>${escape(item.ficha.que_es.charAt(0).toUpperCase())}</span>`;
 

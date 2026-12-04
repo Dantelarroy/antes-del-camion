@@ -102,3 +102,9 @@ body {
     animation: none;
   }
 }
+
+.pin-stop {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fafafa;
+}
