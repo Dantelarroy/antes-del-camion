@@ -103,6 +103,16 @@ const es = {
   "points.rescued": "{n} rescatados",
   "mock": "datos de prueba",
 
+  "alias.title": "¿Cómo te llamas?",
+  "alias.subtitle": "Así tus vecinos sabrán quién publica cada mueble y quién lo reserva.",
+  "alias.placeholder": "Tu nombre o apodo",
+  "alias.save": "Guardar",
+  "alias.saving": "Guardando…",
+  "alias.later": "Ahora no",
+  "alias.errLen": "Escribe entre 1 y 20 caracteres.",
+  "alias.chip": "Eres {alias}",
+  "alias.chipEmpty": "¿Cómo te llamas?",
+
   "pts.hello": "Hola, {name}",
   "pts.title": "Tus puntos",
   "pts.points": "puntos",
@@ -284,6 +294,16 @@ const ca: Record<StringKey, string> = {
   "points.rescued": "{n} rescatats",
   "mock": "dades de prova",
 
+  "alias.title": "Com et dius?",
+  "alias.subtitle": "Així els teus veïns sabran qui publica cada moble i qui el reserva.",
+  "alias.placeholder": "El teu nom o sobrenom",
+  "alias.save": "Desa",
+  "alias.saving": "Desant…",
+  "alias.later": "Ara no",
+  "alias.errLen": "Escriu entre 1 i 20 caràcters.",
+  "alias.chip": "Ets {alias}",
+  "alias.chipEmpty": "Com et dius?",
+
   "pts.hello": "Hola, {name}",
   "pts.title": "Els teus punts",
   "pts.points": "punts",
@@ -463,6 +483,16 @@ const en: Record<StringKey, string> = {
   "points.rescued": "{n} rescued",
   "mock": "test data",
 
+  "alias.title": "What's your name?",
+  "alias.subtitle": "So your neighbours know who posted each item and who reserved it.",
+  "alias.placeholder": "Your name or nickname",
+  "alias.save": "Save",
+  "alias.saving": "Saving…",
+  "alias.later": "Not now",
+  "alias.errLen": "Use between 1 and 20 characters.",
+  "alias.chip": "You're {alias}",
+  "alias.chipEmpty": "What's your name?",
+
   "pts.hello": "Hi, {name}",
   "pts.title": "Your points",
   "pts.points": "points",
@@ -570,4 +600,5 @@ export const SERVER_ERRORS: [RegExp, StringKey][] = [
   [/tramo de tu portal/i, "err.noTramo"],
   [/Te faltan \d+ puntos/i, "pts.missing"],
   [/d[oó]nde est[aá] tu portal en el mapa/i, "err.noCoords"],
+  [/alias_len/i, "alias.errLen"],
 ];

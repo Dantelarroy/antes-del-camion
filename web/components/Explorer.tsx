@@ -5,6 +5,7 @@ import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector, { todayInMadrid } from "./DaySelector";
 import Onboarding from "./Onboarding";
+import AliasSheet from "./AliasSheet";
 import PuntosSheet from "./PuntosSheet";
 import RescueCelebration from "./RescueCelebration";
 import PublicarLauncher from "./publicar/PublicarLauncher";
@@ -37,7 +38,9 @@ export default function Explorer() {
   const closeToast = useCallback(() => setToast(null), []);
   const { items: allItems, source, refresh } = useItems(onNewItem);
   const { portal, setPortal } = usePortal();
-  const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions } = useProfile(portal?.day ?? null);
+  const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions, uid, setAlias } = useProfile(
+    portal?.day ?? null,
+  );
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
@@ -61,6 +64,11 @@ export default function Explorer() {
   const [preview, setPreview] = useState<PortalDay | null>(null);
   const [tonight, setTonight] = useState(false);
   const [bannerClosed, setBannerClosed] = useState(false);
+  // Nombre del vecino: se pide después del portal (el onboarding va primero, como antes),
+  // solo con Supabase (uid) y si todavía no tiene alias. «Ahora no» lo deja para la chapa.
+  const [aliasOpen, setAliasOpen] = useState(false);
+  const [aliasSkipped, setAliasSkipped] = useState(false);
+  const showAlias = uid !== null && !onboarding && (aliasOpen || (!profile.alias && !aliasSkipped));
 
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const shown = (onboarding && preview) || portal;
@@ -209,9 +217,32 @@ export default function Explorer() {
 
       {celebration && <RescueCelebration {...celebration} onClose={() => setCelebration(null)} />}
 
+      {showAlias && (
+        <AliasSheet
+          initial={profile.alias}
+          onSave={setAlias}
+          onClose={() => {
+            setAliasOpen(false);
+            setAliasSkipped(true);
+          }}
+        />
+      )}
+
       <div
         className={`absolute left-4 z-10 flex flex-col items-start gap-2 ${tonight ? "top-[5.75rem]" : "top-[9.5rem]"}`}
       >
+        {uid !== null && !onboarding && (
+          <button
+            type="button"
+            onClick={() => setAliasOpen(true)}
+            className="flex max-w-[60vw] items-center gap-1.5 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs font-medium text-neutral-100 shadow backdrop-blur"
+          >
+            <span aria-hidden>👤</span>
+            <span className="truncate">
+              {profile.alias ? t("alias.chip", { alias: profile.alias }) : t("alias.chipEmpty")}
+            </span>
+          </button>
+        )}
         {!onboarding && (
           <button
             type="button"

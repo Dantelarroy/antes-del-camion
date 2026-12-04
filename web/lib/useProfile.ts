@@ -73,6 +73,8 @@ export function useProfile(portalDay?: string | null) {
   /** false si la migración de canje (redemptions + canjear) aún no está aplicada. */
   const [canjeReal, setCanjeReal] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  /** Usuario de Supabase cuyo perfil ya se leyó; null en modo demo o mientras carga. */
+  const [userId, setUserId] = useState<string | null>(null);
   /** Volver a leer el perfil (p. ej. tras validar un rescate real). */
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -91,6 +93,7 @@ export function useProfile(portalDay?: string | null) {
         if (cancelled) return;
         if (p.data) setProfile(p.data as Profile);
         else setProfile({ alias: null, points: 0, items_rescued: 0, pickups_ok: 0, pickups_total: 0 });
+        if (!p.error) setUserId(uid);
         if (r.data?.length) setRewards(r.data as Reward[]);
         if (it.data) {
           const counts = new Map<string, number>();
@@ -198,5 +201,35 @@ export function useProfile(portalDay?: string | null) {
     [profile.points, canjeReal],
   );
 
-  return { profile, rewards, ranking, badges, source, addRescue, redeem, reload, redemptions, canjeReal };
+  /**
+   * Guarda el nombre visible del vecino (1-20 caracteres, sin espacios a los lados).
+   * Primero intenta actualizar su fila de `profiles`; si todavía no existe, la crea.
+   * No se usa upsert: `authenticated` no tiene permiso de UPDATE sobre `id`.
+   * Lanza un Error si el nombre no es válido o la base lo rechaza.
+   */
+  const setAlias = useCallback(
+    async (nombre: string): Promise<void> => {
+      const alias = nombre.trim();
+      const len = [...alias].length;
+      if (len < 1 || len > 20) throw new Error("alias_len");
+      if (!supabase || !userId) {
+        setProfile((p) => ({ ...p, alias }));
+        return;
+      }
+      const upd = await supabase.from("profiles").update({ alias }).eq("id", userId).select("id");
+      if (upd.error) throw new Error(upd.error.message);
+      if (!upd.data?.length) {
+        const ins = await supabase.from("profiles").insert({ id: userId, alias });
+        if (ins.error) {
+          // Otra pestaña creó la fila entre medio: basta con actualizarla.
+          const again = await supabase.from("profiles").update({ alias }).eq("id", userId);
+          if (again.error) throw new Error(again.error.message);
+        }
+      }
+      setProfile((p) => ({ ...p, alias }));
+    },
+    [userId],
+  );
+
+  return { profile, rewards, ranking, badges, source, addRescue, redeem, reload, redemptions, canjeReal, uid: userId, setAlias };
 }
