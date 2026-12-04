@@ -1,9 +1,9 @@
-import MapClient from "@/components/MapClient";
+import ExplorerClient from "@/components/ExplorerClient";
 
 export default function Home() {
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-neutral-950">
-      <MapClient />
+      <ExplorerClient />
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 p-4">
         <div className="pointer-events-auto inline-block rounded-2xl bg-neutral-900/85 px-4 py-3 shadow-lg backdrop-blur">
