@@ -55,6 +55,7 @@ export default function PublicarLauncher({ portal, onNeedPortal, onPublished, hi
       {wants && portal && (
         <PublicarSheet
           onClose={() => setWants(false)}
+          origin={portal.lat !== null && portal.lon !== null ? [portal.lon, portal.lat] : null}
           // Sin Supabase (modo prueba) el botón Publicar queda deshabilitado.
           onConfirm={supabase ? (ficha, photo) => publish(ficha, photo, portal) : undefined}
         />

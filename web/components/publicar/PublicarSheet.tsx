@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { compressImage } from "@/lib/image";
 import type { FichaIA, FichaResponse } from "@/lib/ficha";
 import FichaChips, { FichaChipsSkeleton } from "./FichaChips";
+import NoRecogible from "./NoRecogible";
 
 type Phase =
   | { kind: "idle" }
@@ -15,9 +16,11 @@ export interface PublicarSheetProps {
   onClose: () => void;
   /** Publicar de verdad (foto + insert con deadline): PublicarLauncher → lib/publicar.ts. */
   onConfirm?: (ficha: FichaIA, photo: Blob) => void;
+  /** Portal del vecino [lon, lat]: para el punto verde más cercano. */
+  origin?: [number, number] | null;
 }
 
-export default function PublicarSheet({ onClose, onConfirm }: PublicarSheetProps) {
+export default function PublicarSheet({ onClose, onConfirm, origin = null }: PublicarSheetProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [photo, setPhoto] = useState<Blob | null>(null);
@@ -106,11 +109,7 @@ export default function PublicarSheet({ onClose, onConfirm }: PublicarSheetProps
         )}
 
         {phase.kind === "ready" && phase.ficha.no_recogible.valor && (
-          <div className="space-y-1 rounded-2xl bg-neutral-800/70 p-4 ring-1 ring-amber-500/40">
-            <p className="text-base font-semibold text-amber-300">Esto no va a la calle</p>
-            {phase.ficha.no_recogible.motivo && <p className="text-sm text-neutral-300">{phase.ficha.no_recogible.motivo}</p>}
-            <p className="text-xs text-neutral-500">Llévalo a un punto verde: pronto te diremos cuál tienes más cerca.</p>
-          </div>
+          <NoRecogible motivo={phase.ficha.no_recogible.motivo} origin={origin} />
         )}
 
         {phase.kind === "ready" && !phase.ficha.no_recogible.valor && (
