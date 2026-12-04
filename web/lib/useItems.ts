@@ -55,13 +55,16 @@ async function loadIdentity(items: Item[], cache: Map<string, string | null>): P
  */
 export function useItems(
   onNewItem?: (item: Item) => void,
+  onRescued?: (item: Item) => void,
 ): { items: Item[]; source: "supabase" | "mock"; refresh: () => void } {
   const [items, setItems] = useState<Item[]>(supabase ? [] : MOCK_ITEMS);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const onNewRef = useRef(onNewItem);
+  const onRescuedRef = useRef(onRescued);
   useEffect(() => {
     onNewRef.current = onNewItem;
+    onRescuedRef.current = onRescued;
   });
   const [identity, setIdentity] = useState<Identity | null>(null);
   /** Sube con cada carga o cambio en vivo: vuelve a leer alias y reservas. */
@@ -85,6 +88,7 @@ export function useItems(
           return visible ? [...rest, c.item] : rest;
         });
         if (c.isNew && visible) onNewRef.current?.(c.item);
+        if (!c.isNew && c.item.status === "rescatado") onRescuedRef.current?.(c.item);
         // Mueble nuevo o cambio de estado (p. ej. reservado): refrescar quién es quién.
         setIdentityKey((k) => k + 1);
       }),

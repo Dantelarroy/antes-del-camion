@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { Item } from "@/lib/types";
 import { useT } from "@/lib/i18n";
 import ItemActions from "./reservar/ItemActions";
@@ -33,6 +33,46 @@ interface Props {
 }
 
 const PHASES = ["phase.portal", "phase.acera", "phase.camion"] as const;
+
+/** Alturas del panel: 0 minimizado (solo cabecera), 1 normal, 2 expandido. */
+type Level = 0 | 1 | 2;
+const LIST_HEIGHT: Record<Level, string> = { 0: "hidden", 1: "max-h-[8.5rem]", 2: "max-h-[60dvh]" };
+
+/**
+ * Arrastre vertical de la cabecera del panel: hacia arriba sube un nivel,
+ * hacia abajo baja uno; un toque sin moverse cuenta como tap.
+ */
+function useSheetDrag(onUp: () => void, onDown: () => void, onTap: () => void) {
+  const start = useRef<number | null>(null);
+  const [dy, setDy] = useState(0);
+  const THRESHOLD = 30;
+  return {
+    dy,
+    handlers: {
+      onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        start.current = e.clientY;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove: (e: PointerEvent<HTMLElement>) => {
+        if (start.current === null) return;
+        setDy(Math.max(-120, Math.min(200, e.clientY - start.current)));
+      },
+      onPointerUp: (e: PointerEvent<HTMLElement>) => {
+        if (start.current === null) return;
+        const d = e.clientY - start.current;
+        start.current = null;
+        setDy(0);
+        if (d < -THRESHOLD) onUp();
+        else if (d > THRESHOLD) onDown();
+        else onTap();
+      },
+      onPointerCancel: () => {
+        start.current = null;
+        setDy(0);
+      },
+    },
+  };
+}
 
 /** Cuenta atrás traducida. */
 function useCountdown() {
@@ -193,8 +233,13 @@ function Detail({
 }
 
 export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue, me }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [level, setLevel] = useState<Level>(1);
   const { t } = useT();
+  const drag = useSheetDrag(
+    () => (selected ? undefined : setLevel((l) => (l < 2 ? ((l + 1) as Level) : l))),
+    () => (selected ? onSelect(null) : setLevel((l) => (l > 0 ? ((l - 1) as Level) : l))),
+    () => (selected ? onSelect(null) : setLevel((l) => (l === 2 ? 1 : 2))),
+  );
   const countdown = useCountdown();
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
@@ -203,13 +248,26 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
     <section
       className="sheet-in absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur"
       aria-label="Muebles cerca"
+      style={{
+        transform: drag.dy ? `translateY(${drag.dy > 0 ? drag.dy : drag.dy / 3}px)` : undefined,
+        transition: drag.dy ? "none" : "transform 200ms ease",
+      }}
     >
-      <button
-        type="button"
-        onClick={() => (selected ? onSelect(null) : setExpanded((e) => !e))}
-        className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-neutral-700"
-        aria-label={expanded ? "Contraer" : "Expandir"}
-      />
+      {/* Asa: arrastrar arriba/abajo o tocar */}
+      <div
+        {...drag.handlers}
+        role="button"
+        tabIndex={0}
+        aria-label={level === 2 ? t("sheet.collapse") : t("sheet.expand")}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") setLevel((l) => (l === 2 ? 1 : 2));
+          if (e.key === "ArrowUp") setLevel((l) => (l < 2 ? ((l + 1) as Level) : l));
+          if (e.key === "ArrowDown") setLevel((l) => (l > 0 ? ((l - 1) as Level) : l));
+        }}
+        className="-mx-5 -mt-2 flex cursor-grab touch-none justify-center px-5 pb-3 pt-2 active:cursor-grabbing"
+      >
+        <span className="block h-1.5 w-10 rounded-full bg-neutral-600" />
+      </div>
 
       {selected ? (
         <div className="fade-in" key={`d-${selected.id}`}>
@@ -224,13 +282,13 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
         />
         </div>
       ) : tonight ? (
-        <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
+        <TonightList route={tonight} level={level} onSelect={onSelect} onExit={onExitTonight} />
       ) : (
         <>
           <button
             type="button"
-            onClick={() => setExpanded((e) => !e)}
-            className="flex w-full items-baseline justify-between text-left"
+            {...drag.handlers}
+            className="flex w-full touch-none items-baseline justify-between text-left"
           >
             <h2 className="text-base font-semibold text-neutral-50">
               {items.length === 1 ? t("sheet.count1") : t("sheet.count", { n: items.length })}
@@ -240,7 +298,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
             )}
           </button>
 
-          <ul className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+          <ul className={`mt-3 space-y-1 overflow-y-auto overscroll-contain ${LIST_HEIGHT[level]}`}>
             {sorted.map((item) => (
               <li key={item.id}>
                 <button
@@ -272,12 +330,12 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
 
 function TonightList({
   route,
-  expanded,
+  level,
   onSelect,
   onExit,
 }: {
   route: TonightRoute;
-  expanded: boolean;
+  level: Level;
   onSelect: (id: string) => void;
   onExit?: () => void;
 }) {
@@ -305,7 +363,7 @@ function TonightList({
         )}
       </div>
 
-      <ol className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+      <ol className={`mt-3 space-y-1 overflow-y-auto overscroll-contain ${LIST_HEIGHT[level]}`}>
         {route.stops.map(({ item, leg }, i) => (
           <li key={item.id}>
             <button

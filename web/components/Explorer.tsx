@@ -18,7 +18,7 @@ import { DAY_COLORS } from "@/lib/days";
 import { useT } from "@/lib/i18n";
 import Header from "./Header";
 import Toast from "./Toast";
-import { matchMySearches, noticePublished, type PublishedNotice, type SearchMatch } from "@/lib/realtime";
+import { matchMySearches, myCompletedRescue, noticePublished, type PublishedNotice, type SearchMatch } from "@/lib/realtime";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
@@ -41,7 +41,11 @@ export default function Explorer() {
     })().catch((e) => console.error("[aviso]", e));
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
-  const { items: allItems, source, refresh } = useItems(onNewItem);
+  // Rescate real visto desde el móvil del rescatador: el donante valida el código en su
+  // móvil, el mueble pasa a «rescatado» por Realtime y aquí se celebra con los puntos.
+  const rescuedRef = useRef<(item: Item) => void>(() => {});
+  const onRescued = useCallback((item: Item) => rescuedRef.current(item), []);
+  const { items: allItems, source, refresh } = useItems(onNewItem, onRescued);
   const { portal, setPortal } = usePortal();
   const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions, uid, setAlias } = useProfile(
     portal?.day ?? null,
@@ -126,6 +130,22 @@ export default function Explorer() {
     setSelectedId(null);
     setCelebration({ item, points, onSidewalk: sidewalkNow, barrioCount: item.barrio ? prev + 1 : null, badge });
   };
+
+  useEffect(() => {
+    rescuedRef.current = (item: Item) => {
+      myCompletedRescue(item).then((r) => {
+        if (!r) return;
+        const points = pointsForRescue(item, r.fromAcera);
+        let badge: Badge["id"] | undefined;
+        if (r.fromAcera && !badges.has("nocturno")) badge = "nocturno";
+        else if (portal && item.collection_day === portal.day && !badges.has("jueves")) badge = "jueves";
+        const prev = ranking.find((x) => x.barrio === item.barrio)?.rescued ?? 0;
+        setSelectedId(null);
+        setCelebration({ item, points, onSidewalk: r.fromAcera, barrioCount: item.barrio ? prev + 1 : null, badge });
+        reload(); // saldo, insignias y ranking reales
+      });
+    };
+  });
 
   const enterTonight = () => {
     setSelectedId(null);
@@ -252,7 +272,10 @@ export default function Explorer() {
         {!onboarding && (
           <button
             type="button"
-            onClick={() => setShowPoints(true)}
+            onClick={() => {
+              reload();
+              setShowPoints(true);
+            }}
             className="flex items-center gap-1.5 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs font-medium text-neutral-100 shadow backdrop-blur"
           >
             {t("points.chip", { n: profile.points })}
