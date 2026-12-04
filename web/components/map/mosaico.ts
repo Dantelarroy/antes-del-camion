@@ -119,3 +119,32 @@ export async function addMosaico(map: maplibregl.Map, beforeId?: string) {
   map.on("mouseenter", MOSAICO_LAYER, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", MOSAICO_LAYER, () => (map.getCanvas().style.cursor = ""));
 }
+
+// Modo «esta noche»: las celdas de hoy laten (animación de opacidad); el resto casi se apaga.
+let pulseRaf = 0;
+let pulseDay: Day | null = null;
+
+/** day = null detiene el pulso y vuelve al día elegido en el selector. */
+export function setMosaicoPulse(day: Day | null) {
+  pulseDay = day;
+  cancelAnimationFrame(pulseRaf);
+  pulseRaf = 0;
+  if (!day) return applyDay();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let last = 0;
+  const frame = (t: number) => {
+    if (pulseDay !== day) return;
+    if (t - last > 66 && activeMap?.getLayer(MOSAICO_LAYER)) {
+      last = t;
+      const a = reduce ? 0.6 : 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t / 450));
+      activeMap.setPaintProperty(MOSAICO_LAYER, "circle-opacity", [
+        "case",
+        ["==", ["get", "day"], day],
+        a,
+        0.04,
+      ]);
+    }
+    pulseRaf = requestAnimationFrame(frame);
+  };
+  pulseRaf = requestAnimationFrame(frame);
+}

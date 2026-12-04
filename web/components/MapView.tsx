@@ -18,6 +18,8 @@ export interface MapViewProps {
   onSelect: (id: string | null) => void;
   /** Portal del vecino (onboarding). */
   portal: { lat: number; lon: number; day: CollectionDay } | null;
+  /** Modo «esta noche»: recorrido a pie y número de parada por mueble. */
+  route?: { path: [number, number][]; order: Record<string, number> } | null;
 }
 
 const SOURCE = "items";
@@ -33,7 +35,7 @@ function toGeoJSON(items: Item[]): FeatureCollection<Point, { id: string }> {
   };
 }
 
-export default function MapView({ items, now, selectedId, onSelect, portal }: MapViewProps) {
+export default function MapView({ items, now, selectedId, onSelect, portal, route = null }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const portalMarker = useRef<maplibregl.Marker | null>(null);
@@ -41,9 +43,9 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
   const [ready, setReady] = useState(false);
 
   // Último estado accesible desde los listeners del mapa.
-  const latest = useRef({ items, now, selectedId, onSelect });
+  const latest = useRef({ items, now, selectedId, onSelect, route });
   useLayoutEffect(() => {
-    latest.current = { items, now, selectedId, onSelect };
+    latest.current = { items, now, selectedId, onSelect, route };
   });
 
   // Crear el mapa una sola vez.
@@ -110,6 +112,18 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
         paint: { "text-color": "#0a0a0a" },
       });
 
+      map.addSource("ruta", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer(
+        {
+          id: "ruta",
+          type: "line",
+          source: "ruta",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#fafafa", "line-width": 3, "line-opacity": 0.85, "line-dasharray": [1, 2] },
+        },
+        "clusters",
+      );
+
       void addMosaico(map, "clusters"); // mosaico de días, debajo de los muebles
 
       map.on("click", "clusters", async (e) => {
@@ -128,7 +142,7 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
     // Los puntos sueltos se dibujan como marcadores HTML (miniatura + anillo).
     const syncMarkers = () => {
       if (!map.getSource(SOURCE) || !map.isSourceLoaded(SOURCE)) return;
-      const { items: current, now: t, selectedId: sel } = latest.current;
+      const { items: current, now: t, selectedId: sel, route: r } = latest.current;
       const byId = new Map(current.map((i) => [i.id, i]));
       const visible = new Set<string>();
 
@@ -151,7 +165,7 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
           entry = { marker, el };
           markerCache.set(id, entry);
         }
-        renderPin(entry.el, item, t, id === sel);
+        renderPin(entry.el, item, t, id === sel, r?.order[id]);
         entry.marker.setLngLat([item.lon, item.lat]).addTo(map);
       }
 
@@ -185,9 +199,30 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
   useEffect(() => {
     for (const [id, { el }] of markers.current) {
       const item = items.find((i) => i.id === id);
-      if (item) renderPin(el, item, now, id === selectedId);
+      if (item) renderPin(el, item, now, id === selectedId, route?.order[id]);
     }
-  }, [items, now, selectedId]);
+  }, [items, now, selectedId, route]);
+
+  // Recorrido a pie del modo «esta noche».
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const src = map.getSource("ruta") as maplibregl.GeoJSONSource | undefined;
+    src?.setData(
+      route && route.path.length > 1
+        ? { type: "Feature", geometry: { type: "LineString", coordinates: route.path }, properties: {} }
+        : { type: "FeatureCollection", features: [] },
+    );
+    if (route && route.path.length > 1) {
+      const b = new maplibregl.LngLatBounds(route.path[0], route.path[0]);
+      route.path.forEach((p) => b.extend(p));
+      map.fitBounds(b, {
+        padding: { top: 140, bottom: window.innerHeight * 0.45, left: 40, right: 40 },
+        maxZoom: 16,
+        duration: 900,
+      });
+    }
+  }, [route, ready]);
 
   // Al seleccionar, centrar el mueble dejando sitio al bottom sheet.
   useEffect(() => {

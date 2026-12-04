@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Item } from "@/lib/types";
 import { DAY_LABELS } from "@/lib/days";
+import { formatKm, type TonightRoute } from "@/lib/tonight";
 import {
   byUrgency,
   countdownLabel,
@@ -16,6 +17,9 @@ interface Props {
   now: number;
   selected: Item | null;
   onSelect: (id: string | null) => void;
+  /** Modo «esta noche»: lista en orden de ruta a pie. */
+  tonight?: TonightRoute | null;
+  onExitTonight?: () => void;
 }
 
 const SIZE_LABEL = { pequeno: "Pequeño · 1 persona", grande: "Grande · 2 personas" } as const;
@@ -116,7 +120,7 @@ function Detail({ item, now, onClose }: { item: Item; now: number; onClose: () =
   );
 }
 
-export default function ItemSheet({ items, now, selected, onSelect }: Props) {
+export default function ItemSheet({ items, now, selected, onSelect, tonight, onExitTonight }: Props) {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
@@ -135,6 +139,8 @@ export default function ItemSheet({ items, now, selected, onSelect }: Props) {
 
       {selected ? (
         <Detail item={selected} now={now} onClose={() => onSelect(null)} />
+      ) : tonight ? (
+        <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
       ) : (
         <>
           <button
@@ -177,5 +183,69 @@ export default function ItemSheet({ items, now, selected, onSelect }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+function TonightList({
+  route,
+  expanded,
+  onSelect,
+  onExit,
+}: {
+  route: TonightRoute;
+  expanded: boolean;
+  onSelect: (id: string) => void;
+  onExit?: () => void;
+}) {
+  const n = route.stops.length;
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-neutral-50">🌙 Esta noche · 20-22 h</h2>
+          <p className="text-sm text-neutral-400">
+            {n === 0
+              ? "Nada en la acera todavía. Volvé a mirar a las 20 h."
+              : `${n} ${n === 1 ? "cosa" : "cosas"} en la acera · ${formatKm(route.totalKm)} · ${route.minutes} min a pie`}
+          </p>
+        </div>
+        {onExit && (
+          <button
+            type="button"
+            onClick={onExit}
+            className="shrink-0 rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-200 hover:bg-neutral-700"
+          >
+            Salir
+          </button>
+        )}
+      </div>
+
+      <ol className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+        {route.stops.map(({ item, leg }, i) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(item.id)}
+              className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-neutral-800"
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-red-500/20 text-sm font-bold text-red-300">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-neutral-100">{item.ficha.que_es}</p>
+                <p className="truncate text-xs text-neutral-400">
+                  {SIZE_LABEL[item.size]}
+                  {item.barrio ? ` · ${item.barrio}` : ""}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs text-neutral-300">
+                {i === 0 ? "a " : "+"}
+                {formatKm(leg)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
