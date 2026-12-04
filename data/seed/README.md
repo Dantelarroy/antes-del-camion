@@ -70,4 +70,5 @@ no se tocan.
 `saved_searches` es privada de cada usuario. El móvil del compañero en la demo será un usuario
 anónimo nuevo, así que esa búsqueda **no se puede precargar**: hay que guardarla desde la app
 (feature #43) en ese móvil antes de la demo. La semilla solo trae una de ejemplo para Pau, con un
-`filter` con el formato de #43 (`{"categoria":"silla","personas_max":1,...}`). El móvil del compañero es un usuario anónimo nuevo: tiene que guardar la búsqueda desde la app (🔍 → «Guardar búsqueda»).
+`filter` con el formato de #43 (`{"categoria":"silla","personas_max":1,...}`).
+En el móvil: 🔍 → «silla para estudiar» → «Guardar búsqueda».
