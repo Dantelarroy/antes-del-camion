@@ -4,6 +4,7 @@
 
 Proyecto para el **Hacksprint AI for Barcelona** (Tech Barcelona, Pier 07 · vie 4 dic 2026 · hacking 17:45-20:15 · demo de 2 min).
 
+- **App en vivo:** https://antes-del-camion.vercel.app (Vercel `dantelarroys-projects`, Supabase `crelmvpchypvkbujahtq` en Fráncfort). Cada merge a `main` despliega solo.
 - Propuesta completa: [`docs/propuesta-antes-del-camion.pdf`](docs/propuesta-antes-del-camion.pdf) · [versión online](https://files.instinct.com/j11qo0gtauzx-antes-del-camion-el-proyecto?via=wa)
 - Spec en texto para pegar en Claude Code: [`docs/spec.md`](docs/spec.md)
 
