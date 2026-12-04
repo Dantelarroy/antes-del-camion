@@ -8,6 +8,7 @@ import Onboarding from "./Onboarding";
 import PuntosSheet from "./PuntosSheet";
 import RescueCelebration from "./RescueCelebration";
 import PublicarLauncher from "./publicar/PublicarLauncher";
+import BuscarBar, { type Busqueda } from "./buscar/BuscarBar";
 import { setMosaicoPulse } from "./map/mosaico";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
@@ -18,6 +19,7 @@ import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
 import { pointsForRescue, type Badge } from "@/lib/points";
 import { urgencyOf } from "@/lib/urgency";
+import { aplicarFiltro } from "@/lib/busqueda";
 import type { Item } from "@/lib/types";
 
 export default function Explorer() {
@@ -25,6 +27,11 @@ export default function Explorer() {
   const { profile, rewards, ranking, badges, addRescue, redeem, reload } = useProfile();
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
+  const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
+  const visible = useMemo(
+    () => (busqueda ? aplicarFiltro(items, busqueda.filtro, busqueda.centro) : items),
+    [items, busqueda],
+  );
   const [showPoints, setShowPoints] = useState(false);
   const [celebration, setCelebration] = useState<{
     item: Item;
@@ -99,7 +106,7 @@ export default function Explorer() {
   return (
     <>
       <MapClient
-        items={tonight ? sidewalk : items}
+        items={tonight ? sidewalk : visible}
         now={now}
         selectedId={selectedId}
         onSelect={setSelectedId}
@@ -122,7 +129,7 @@ export default function Explorer() {
         />
       ) : (
         <ItemSheet
-          items={items}
+          items={visible}
           now={now}
           selected={selected}
           onSelect={setSelectedId}
@@ -135,6 +142,8 @@ export default function Explorer() {
           onRescue={source === "mock" ? rescue : undefined}
         />
       )}
+
+      <BuscarBar origen={origin} hidden={onboarding || tonight} count={visible.length} onChange={setBusqueda} />
 
       <PublicarLauncher
         portal={portal}
