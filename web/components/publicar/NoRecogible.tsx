@@ -63,6 +63,8 @@ export default function NoRecogible({ motivo, origin }: Props) {
         </a>
       )}
 
+      {nearest && <p className="text-[10px] text-neutral-600">Open Data BCN · CC BY 4.0</p>}
+
       <a href={PAID_PICKUP_URL} target="_blank" rel="noreferrer" className="block text-xs text-neutral-400 underline underline-offset-2">
         {t("nr.paid")}
       </a>

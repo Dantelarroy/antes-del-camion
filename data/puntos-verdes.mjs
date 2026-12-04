@@ -1,6 +1,6 @@
 // CSV de puntos verdes de Open Data BCN (CC BY 4.0) → web/public/puntos-verdes.json
-// Uso: node data/puntos-verdes.mjs <archivo.csv> [<otro.csv> ...]
-// Acepta los formatos del portal (columnas en mayúsculas o en inglés); detecta el separador.
+// Uso: node data/puntos-verdes.mjs data/raw/puntos-verdes.csv data/raw/puntos-verdes-barri.csv
+// Acepta los formatos del portal (columnas en mayúsculas o en inglés); detecta separador y UTF-16.
 import fs from "node:fs";
 
 function parseCSV(text) {
@@ -45,8 +45,12 @@ if (!files.length) {
 
 const out = new Map();
 for (const f of files) {
-  for (const r of parseCSV(fs.readFileSync(f, "utf8"))) {
-    const nombre = pick(r, "equipament", "name", "nom", "nombre");
+  const buf = fs.readFileSync(f);
+  // El portal exporta algunos CSV en UTF-16 LE con BOM.
+  const utf16 = (buf[0] === 0xff && buf[1] === 0xfe) || buf.subarray(0, 200).filter((b) => b === 0).length > 50;
+  const text = utf16 ? buf.toString("utf16le") : buf.toString("utf8");
+  for (const r of parseCSV(text)) {
+    const nombre = pick(r, "equipament", "name", "nom", "nombre").replace(/\s+/g, " ").replace(/ - +/g, " - ");
     const lat = num(pick(r, "latitud", "lat", "geo_epgs_4326_y", "geo_epgs_4326_lat", "latitude"));
     const lon = num(pick(r, "longitud", "lon", "lng", "geo_epgs_4326_x", "geo_epgs_4326_lon", "longitude"));
     if (!nombre || lat === null || lon === null) continue;
