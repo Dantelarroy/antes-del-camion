@@ -19,7 +19,11 @@ export function renderPin(el: HTMLElement, item: Item, now: number, selected: bo
     ? `<img src="${escape(item.photo_url)}" alt="" />`
     : `<span>${escape(item.ficha.que_es.charAt(0).toUpperCase())}</span>`;
 
-  el.className = `pin pin--${u}${selected ? " pin--selected" : ""}`;
+  // No pisar className: MapLibre pone `maplibregl-marker` en el mismo elemento y,
+  // sin esa clase, el pin queda en el flujo de la página y se dibuja corrido.
+  el.classList.remove(...[...el.classList].filter((c) => c === "pin" || c.startsWith("pin--")));
+  el.classList.add("pin", `pin--${u}`);
+  if (selected) el.classList.add("pin--selected");
   el.setAttribute("aria-label", item.ficha.que_es);
   el.innerHTML = `
     <svg viewBox="0 0 48 48" aria-hidden="true">
