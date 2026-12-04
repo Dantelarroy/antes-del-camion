@@ -34,7 +34,7 @@ declare
   v_code text;
 begin
   if v_uid is null then
-    raise exception 'Necesitás iniciar sesión para canjear.';
+    raise exception 'Tienes que iniciar sesión para canjear.';
   end if;
 
   select * into v_reward from public.rewards where id = p_reward;

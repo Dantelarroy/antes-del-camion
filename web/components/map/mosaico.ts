@@ -3,7 +3,9 @@
 
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, MapLayerMouseEvent } from "maplibre-gl";
-import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
+import { DAY_COLORS } from "@/lib/days";
+import { getLang } from "@/lib/i18n";
+import { DAY_NAMES, STRINGS } from "@/lib/i18n/strings";
 import type { CalendarCellProps, CollectionDay, Day } from "@/lib/types";
 import { calcLink, loadSegments, toPointsGeoJSON } from "@/lib/calendar";
 
@@ -56,10 +58,11 @@ function popupContent(p: CalendarCellProps): HTMLElement {
 
   const title = document.createElement("p");
   title.className = "font-semibold";
+  const lang = getLang();
   const when =
     p.day === "a_demanda"
-      ? "a demanda (llamar al 010)"
-      : `${DAY_LABELS[p.day].toLowerCase()} 20-22 h`;
+      ? STRINGS[lang]["mosaic.demanda"]
+      : `${DAY_NAMES[lang][p.day].toLowerCase()} ${lang === "en" ? "8-10 pm" : "20-22 h"}`;
   title.textContent = `${p.calle} ${p.rango} · ${when}`;
 
   const link = document.createElement("a");
@@ -67,7 +70,7 @@ function popupContent(p: CalendarCellProps): HTMLElement {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.className = "mt-1 inline-block text-blue-700 underline";
-  link.textContent = "Verificar en barcelona.cat";
+  link.textContent = STRINGS[lang]["mosaic.verify"];
 
   root.append(title, link);
   return root;

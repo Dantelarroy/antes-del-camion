@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadSegments } from "@/lib/calendar";
 import { centroBarrio, chipsDe, MAX_Q, type BusquedaResponse, type FiltroBusqueda } from "@/lib/busqueda";
 import { ensureAnonSession, supabase } from "@/lib/supabase";
+import { useT } from "@/lib/i18n";
 
 type LngLat = [number, number];
 
@@ -27,6 +28,7 @@ interface Props {
 type Estado = { tipo: "idle" | "buscando" | "guardando" | "guardada" } | { tipo: "error"; msg: string };
 
 export default function BuscarBar({ origen, hidden, count, onChange }: Props) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [consulta, setConsulta] = useState("");
@@ -146,7 +148,7 @@ export default function BuscarBar({ origen, hidden, count, onChange }: Props) {
           maxLength={MAX_Q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          placeholder="¿Qué buscás? ej. una silla para estudiar cerca de Gràcia"
+          placeholder={t("search.placeholder")}
           aria-label="Buscar muebles"
           className="min-w-0 flex-1 bg-transparent px-1 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
         />

@@ -51,26 +51,26 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
     e.preventDefault();
     if (!seg) return;
     const n = Number.parseInt(number, 10);
-    if (!street.trim()) return setError("Escribí el nombre de tu calle.");
-    if (!Number.isFinite(n)) return setError("Falta el número de portal.");
+    if (!street.trim()) return setError(t("onb.errStreet"));
+    if (!Number.isFinite(n)) return setError(t("onb.errNumber"));
     const p = findDay(seg, street, n);
-    if (!p) return setError("No encontramos esa calle. Probá con el nombre completo (p. ej. «Carrer de Mallorca»).");
+    if (!p) return setError(t("onb.errNotFound"));
     show(p);
   }
 
   function useLocation() {
-    if (!seg || !navigator.geolocation) return setError("Tu navegador no permite usar la ubicación.");
+    if (!seg || !navigator.geolocation) return setError(t("onb.errGeo"));
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
         const p = findNearest(seg, coords.latitude, coords.longitude);
         if (p) show(p);
-        else setError("No encontramos un portal cerca de tu ubicación.");
+        else setError(t("onb.errNearest"));
       },
       () => {
         setLocating(false);
-        setError("No pudimos obtener tu ubicación. Escribí tu dirección.");
+        setError(t("onb.errGeoFail"));
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
@@ -82,7 +82,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={t("sheet.close")}
           className="absolute right-3 top-3 rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
         >
           ✕
@@ -116,7 +116,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
                 setStreet(e.target.value);
                 setStreetPicked(false);
               }}
-              placeholder={seg ? t("onb.street") : loadError ? "Error" : t("onb.loading")}
+              placeholder={seg ? t("onb.street") : loadError ? t("onb.loadError") : t("onb.loading")}
               disabled={!seg}
               autoComplete="off"
               aria-label={t("onb.street")}
@@ -186,9 +186,7 @@ function Result({ p, onConfirm, onEdit }: { p: PortalDay; onConfirm: () => void;
           <>
             <h2 className="mt-1 text-2xl font-semibold text-neutral-50">{t("onb.demanda")}</h2>
             <p className="mt-2 text-sm text-neutral-300">
-              Llamá al <strong>010</strong> (gratis) y sacalo
-              {p.sacarDay ? <> el <strong>{day(p.sacarDay).toLowerCase()}</strong></> : " el día que te indiquen"}
-              , de 20 a 22 h.
+              {p.sacarDay ? t("onb.demandaDay", { day: day(p.sacarDay).toLowerCase() }) : t("onb.demandaNoDay")}
             </p>
           </>
         ) : (

@@ -30,7 +30,7 @@ export interface Badge {
 }
 
 export const BADGES: Badge[] = [
-  { id: "nocturno", name: "Rescatador nocturno", emoji: "🌙", how: "Rescatá algo en la acera entre las 20 y las 22 h." },
-  { id: "jueves", name: "Vecino del jueves", emoji: "📅", how: "Rescatá algo en tu propio día de recogida." },
+  { id: "nocturno", name: "Rescatador nocturno", emoji: "🌙", how: "Rescata algo en la acera entre las 20 y las 22 h." },
+  { id: "jueves", name: "Vecino del jueves", emoji: "📅", how: "Rescata algo en tu propio día de recogida." },
   { id: "cero_camion", name: "Cero camión", emoji: "🚫🚛", how: `Que todo lo que publiques se rescate. +${ZERO_TRUCK_BONUS} puntos.` },
 ];

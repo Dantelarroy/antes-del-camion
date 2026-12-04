@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BADGES, maxActiveReservations, reliability, type Badge } from "@/lib/points";
 import type { BarrioRank, Profile, Redemption, Reward } from "@/lib/useProfile";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   profile: Profile;
@@ -27,6 +28,7 @@ export default function PuntosSheet({
 }: Props) {
   const [redeemed, setRedeemed] = useState<{ reward: Reward; code: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const { t, err } = useT();
   const [error, setError] = useState<string | null>(null);
   const rel = reliability(profile.pickups_ok, profile.pickups_total);
   const maxRes = maxActiveReservations(profile.pickups_ok, profile.pickups_total);
@@ -37,20 +39,20 @@ export default function PuntosSheet({
       <section
         onClick={(e) => e.stopPropagation()}
         className="mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-neutral-900 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl"
-        aria-label="Tus puntos"
+        aria-label={t("pts.title")}
       >
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-neutral-400">{profile.alias ? `Hola, ${profile.alias}` : "Tus puntos"}</p>
+            <p className="text-sm text-neutral-400">{profile.alias ? t("pts.hello", { name: profile.alias }) : t("pts.title")}</p>
             <p className="mt-1 text-5xl font-bold tracking-tight text-neutral-50">
               {profile.points}
-              <span className="ml-2 text-lg font-medium text-neutral-400">puntos</span>
+              <span className="ml-2 text-lg font-medium text-neutral-400">{t("pts.points")}</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("sheet.close")}
             className="rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
           >
             ✕
@@ -59,33 +61,32 @@ export default function PuntosSheet({
 
         {/* Impacto: conteo de muebles, nunca kg */}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <Stat value={profile.items_rescued} label="muebles rescatados" />
-          <Stat value={`${Math.round(rel * 100)} %`} label="fiabilidad" />
-          <Stat value={maxRes} label={maxRes === 1 ? "reserva activa" : "reservas activas"} />
+          <Stat value={profile.items_rescued} label={t("pts.rescued")} />
+          <Stat value={`${Math.round(rel * 100)} %`} label={t("pts.reliability")} />
+          <Stat value={maxRes} label={maxRes === 1 ? t("pts.res1") : t("pts.resN")} />
         </div>
         <p className="mt-2 text-xs text-neutral-500">
-          Solo cuenta lo verificado con el código de 4 dígitos. Pequeño = 1 punto, grande = 3, +1 si lo rescatás en la acera.
-          Donante y rescatador ganan lo mismo.
+          {t("pts.rules")}
         </p>
 
-        <h3 className="mt-6 text-sm font-semibold text-neutral-200">Insignias</h3>
+        <h3 className="mt-6 text-sm font-semibold text-neutral-200">{t("pts.badges")}</h3>
         <ul className="mt-2 grid grid-cols-3 gap-2">
           {BADGES.map((b) => {
             const on = badges.has(b.id);
             return (
               <li
                 key={b.id}
-                title={b.how}
+                title={t(`badge.${b.id}.how`)}
                 className={`rounded-2xl p-3 text-center ${on ? "bg-amber-400/15 text-amber-200" : "bg-neutral-800/60 text-neutral-500"}`}
               >
                 <div className={`text-2xl ${on ? "" : "opacity-30 grayscale"}`}>{b.emoji}</div>
-                <p className="mt-1 text-[11px] font-medium leading-tight">{b.name}</p>
+                <p className="mt-1 text-[11px] font-medium leading-tight">{t(`badge.${b.id}`)}</p>
               </li>
             );
           })}
         </ul>
 
-        <h3 className="mt-6 text-sm font-semibold text-neutral-200">Ranking de barrios · esta semana</h3>
+        <h3 className="mt-6 text-sm font-semibold text-neutral-200">{t("pts.ranking")}</h3>
         <ol className="mt-2 space-y-1">
           {top.map((r, i) => {
             const mine = r.barrio === myBarrio;
@@ -97,7 +98,7 @@ export default function PuntosSheet({
                 <span className="w-4 text-neutral-500">{i + 1}</span>
                 <span className="flex-1 truncate">
                   {r.barrio}
-                  {mine && <span className="ml-2 text-xs text-sky-300">tu barrio</span>}
+                  {mine && <span className="ml-2 text-xs text-sky-300">{t("pts.yourBarrio")}</span>}
                 </span>
                 <span className="tabular-nums">{r.rescued}</span>
               </li>
@@ -106,21 +107,21 @@ export default function PuntosSheet({
         </ol>
 
         <div className="mt-6 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold text-neutral-200">Canjeá tus puntos</h3>
-          <span className="text-[11px] text-neutral-500">Comercios ficticios</span>
+          <h3 className="text-sm font-semibold text-neutral-200">{t("pts.redeem")}</h3>
+          <span className="text-[11px] text-neutral-500">{t("pts.fictional")}</span>
         </div>
 
         {redeemed ? (
           <div className="mt-2 rounded-2xl bg-emerald-500/15 p-4 text-center">
             <p className="text-sm text-emerald-200">{redeemed.reward.titulo}</p>
             <p className="mt-2 font-mono text-3xl font-bold tracking-widest text-emerald-100">{redeemed.code}</p>
-            <p className="mt-1 text-xs text-emerald-300/80">Mostrá este código en {redeemed.reward.comercio}.</p>
+            <p className="mt-1 text-xs text-emerald-300/80">{t("pts.showCode", { shop: redeemed.reward.comercio })}</p>
             <button
               type="button"
               onClick={() => setRedeemed(null)}
               className="mt-3 text-sm text-emerald-200 underline underline-offset-2"
             >
-              Listo
+              {t("pts.ok")}
             </button>
           </div>
         ) : (
@@ -135,7 +136,7 @@ export default function PuntosSheet({
                       {r.comercio}
                       {r.ejemplo && (
                         <span className="ml-2 rounded bg-neutral-700 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-neutral-300">
-                          ejemplo
+                          {t("pts.example")}
                         </span>
                       )}
                     </p>
@@ -149,7 +150,7 @@ export default function PuntosSheet({
                       try {
                         setRedeemed({ reward: r, code: await onRedeem(r) });
                       } catch (e) {
-                        setError(e instanceof Error ? e.message : "No se pudo canjear");
+                        setError(e instanceof Error ? err(e.message) : t("res.failed"));
                       } finally {
                         setBusy(null);
                       }
@@ -167,7 +168,7 @@ export default function PuntosSheet({
 
         {redemptions.length > 0 && (
           <>
-            <h3 className="mt-6 text-sm font-semibold text-neutral-200">Tus canjes</h3>
+            <h3 className="mt-6 text-sm font-semibold text-neutral-200">{t("pts.history")}</h3>
             <ul className="mt-2 space-y-1">
               {redemptions.map((x) => (
                 <li key={x.code} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-neutral-300">

@@ -21,9 +21,9 @@ export function portalCalcid(portal: PortalDay): string | null {
 export async function publicarItem(ficha: FichaIA, photo: Blob, portal: PortalDay): Promise<Item> {
   const db = client();
   const segmentId = portalCalcid(portal);
-  if (!segmentId) throw new Error("No encontramos el tramo de tu portal. Elegí tu portal de nuevo.");
+  if (!segmentId) throw new Error("No encontramos el tramo de tu portal. Vuelve a elegir tu portal.");
   if (portal.lat === null || portal.lon === null) {
-    throw new Error("No sabemos dónde está tu portal en el mapa. Probá con otro número.");
+    throw new Error("No sabemos dónde está tu portal en el mapa. Prueba con otro número.");
   }
 
   const uid = await ensureAnonSession();

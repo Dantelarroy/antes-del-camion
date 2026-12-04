@@ -6,13 +6,6 @@ import type { Day } from "@/lib/types";
 import { setMosaicoDay } from "./map/mosaico";
 import { useT } from "@/lib/i18n";
 
-const SHORT: Record<Day, string> = {
-  lunes: "Lun",
-  martes: "Mar",
-  miercoles: "Mié",
-  jueves: "Jue",
-  viernes: "Vie",
-};
 
 const WEEKDAY: Record<string, Day> = {
   Mon: "lunes",
@@ -31,7 +24,7 @@ export function todayInMadrid(now = new Date()): Day | null {
 const STEP_MS = 1000;
 
 export default function DaySelector() {
-  const { t } = useT();
+  const { t, dayShort } = useT();
   // null = vista semana (todos los días a 0,25).
   const [day, setDay] = useState<Day | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -93,7 +86,7 @@ export default function DaySelector() {
           }}
           className={`${chip} text-neutral-200 hover:bg-neutral-800`}
         >
-          Hoy
+          {t("day.today")}
         </button>
         {DAYS.map((d) => {
           const on = day === d;
@@ -106,14 +99,14 @@ export default function DaySelector() {
               className={`${chip} ${on ? "text-neutral-950" : "text-neutral-300 hover:bg-neutral-800"}`}
               style={on ? { backgroundColor: DAY_COLORS[d] } : { boxShadow: `inset 0 -2px 0 ${DAY_COLORS[d]}` }}
             >
-              {SHORT[d]}
+              {dayShort(d)}
             </button>
           );
         })}
         <button
           type="button"
           onClick={play}
-          aria-label={playing ? "Pausar recorrido de la semana" : "Recorrer la semana"}
+          aria-label={t("day.play")}
           className={`${chip} text-neutral-200 hover:bg-neutral-800`}
         >
           {playing ? "❚❚" : "▶"}

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { Item } from "@/lib/types";
 import { useT } from "@/lib/i18n";
 import ItemActions from "./reservar/ItemActions";
 import { formatKm, type TonightRoute } from "@/lib/tonight";
 import {
   byUrgency,
-  countdownLabel,
+  countdownParts,
   phaseOf,
   urgencyOf,
   URGENCY_COLORS,
@@ -30,8 +30,56 @@ interface Props {
   onRescue?: (item: Item) => void;
 }
 
-const SIZE_LABEL = { pequeno: "Pequeño · 1 persona", grande: "Grande · 2 personas" } as const;
-const PHASES = ["Portal", "Acera", "Camión"] as const;
+const PHASES = ["phase.portal", "phase.acera", "phase.camion"] as const;
+
+/** Alturas del panel: 0 minimizado (solo cabecera), 1 normal, 2 expandido. */
+type Level = 0 | 1 | 2;
+const LIST_HEIGHT: Record<Level, string> = { 0: "hidden", 1: "max-h-[8.5rem]", 2: "max-h-[60dvh]" };
+
+/**
+ * Arrastre vertical de la cabecera del panel: hacia arriba sube un nivel,
+ * hacia abajo baja uno; un toque sin moverse cuenta como tap.
+ */
+function useSheetDrag(onUp: () => void, onDown: () => void, onTap: () => void) {
+  const start = useRef<number | null>(null);
+  const [dy, setDy] = useState(0);
+  const THRESHOLD = 30;
+  return {
+    dy,
+    handlers: {
+      onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        start.current = e.clientY;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove: (e: PointerEvent<HTMLElement>) => {
+        if (start.current === null) return;
+        setDy(Math.max(-120, Math.min(200, e.clientY - start.current)));
+      },
+      onPointerUp: (e: PointerEvent<HTMLElement>) => {
+        if (start.current === null) return;
+        const d = e.clientY - start.current;
+        start.current = null;
+        setDy(0);
+        if (d < -THRESHOLD) onUp();
+        else if (d > THRESHOLD) onDown();
+        else onTap();
+      },
+      onPointerCancel: () => {
+        start.current = null;
+        setDy(0);
+      },
+    },
+  };
+}
+
+/** Cuenta atrás traducida. */
+function useCountdown() {
+  const { t } = useT();
+  return (item: Item, now: number, short = false) => {
+    const { key, n } = countdownParts(item, now);
+    return t(short && key === "cd.sidewalk" ? "cd.sidewalkShort" : key, { n: n ?? "" });
+  };
+}
 
 function Thumb({ item, className }: { item: Item; className: string }) {
   return (
@@ -70,7 +118,8 @@ function Detail({
   onRescue?: (item: Item) => void;
 }) {
   const [code, setCode] = useState<string | null>(null);
-  const { t, day } = useT();
+  const { t, day, lang } = useT();
+  const countdown = useCountdown();
   const phase = phaseOf(item, now);
   const u = urgencyOf(item, now);
   return (
@@ -81,14 +130,14 @@ function Detail({
           <h2 className="truncate text-lg font-semibold text-neutral-50">{item.ficha.que_es}</h2>
           <p className="mt-0.5 flex items-center gap-2 text-sm" style={{ color: URGENCY_COLORS[u] }}>
             <Dot item={item} now={now} />
-            {countdownLabel(item, now)}
+            {countdown(item, now)}
           </p>
           {item.barrio && <p className="mt-0.5 truncate text-xs text-neutral-400">{item.barrio}</p>}
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={t("sheet.close")}
           className="-mr-1 -mt-1 rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
         >
           ✕
@@ -96,7 +145,7 @@ function Detail({
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{SIZE_LABEL[item.size]}</span>
+        <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{t(`size.${item.size}`)}</span>
         <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{item.ficha.estado}</span>
         {item.ficha.medidas && (
           <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{item.ficha.medidas}</span>
@@ -120,30 +169,30 @@ function Detail({
         <div className="mt-1 flex justify-between text-[11px] text-neutral-500">
           {PHASES.map((p, i) => (
             <span key={p} className={i === phase ? "text-neutral-200" : ""}>
-              {p}
+              {t(p)}
             </span>
           ))}
         </div>
       </div>
 
-      {item.ficha.texto.es !== item.ficha.que_es && (
-        <p className="text-sm text-neutral-300">{item.ficha.texto.es}</p>
+      {(item.ficha.texto?.[lang] ?? item.ficha.texto?.es) && item.ficha.texto[lang] !== item.ficha.que_es && (
+        <p className="text-sm text-neutral-300">{item.ficha.texto[lang] ?? item.ficha.texto.es}</p>
       )}
 
       {onRescue ? (
         // Demo sin Supabase: código simulado y celebración (ver Explorer).
         code ? (
         <div className="rounded-2xl bg-neutral-800 p-4 text-center">
-          <p className="text-xs text-neutral-400">Reservado 2 h. Decile este código al donante en el portal:</p>
+          <p className="text-xs text-neutral-400">{t("demo.code")}</p>
           <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-neutral-50">{code}</p>
           <button
             type="button"
             onClick={() => onRescue?.(item)}
             className="mt-3 w-full rounded-2xl bg-emerald-500 py-3 font-semibold text-neutral-950"
           >
-            El donante validó el código
+            {t("demo.validated")}
           </button>
-          <p className="mt-2 text-[11px] text-neutral-500">Demo: en la app real lo valida el donante desde su móvil.</p>
+          <p className="mt-2 text-[11px] text-neutral-500">{t("demo.note")}</p>
         </div>
       ) : (
         <button
@@ -165,8 +214,14 @@ function Detail({
 }
 
 export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [level, setLevel] = useState<Level>(1);
   const { t } = useT();
+  const drag = useSheetDrag(
+    () => (selected ? undefined : setLevel((l) => (l < 2 ? ((l + 1) as Level) : l))),
+    () => (selected ? onSelect(null) : setLevel((l) => (l > 0 ? ((l - 1) as Level) : l))),
+    () => (selected ? onSelect(null) : setLevel((l) => (l === 2 ? 1 : 2))),
+  );
+  const countdown = useCountdown();
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
 
@@ -174,13 +229,26 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
     <section
       className="sheet-in absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur"
       aria-label="Muebles cerca"
+      style={{
+        transform: drag.dy ? `translateY(${drag.dy > 0 ? drag.dy : drag.dy / 3}px)` : undefined,
+        transition: drag.dy ? "none" : "transform 200ms ease",
+      }}
     >
-      <button
-        type="button"
-        onClick={() => (selected ? onSelect(null) : setExpanded((e) => !e))}
-        className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-neutral-700"
-        aria-label={expanded ? "Contraer" : "Expandir"}
-      />
+      {/* Asa: arrastrar arriba/abajo o tocar */}
+      <div
+        {...drag.handlers}
+        role="button"
+        tabIndex={0}
+        aria-label={level === 2 ? t("sheet.collapse") : t("sheet.expand")}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") setLevel((l) => (l === 2 ? 1 : 2));
+          if (e.key === "ArrowUp") setLevel((l) => (l < 2 ? ((l + 1) as Level) : l));
+          if (e.key === "ArrowDown") setLevel((l) => (l > 0 ? ((l - 1) as Level) : l));
+        }}
+        className="-mx-5 -mt-2 flex cursor-grab touch-none justify-center px-5 pb-3 pt-2 active:cursor-grabbing"
+      >
+        <span className="block h-1.5 w-10 rounded-full bg-neutral-600" />
+      </div>
 
       {selected ? (
         <div className="fade-in" key={`d-${selected.id}`}>
@@ -194,13 +262,13 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
         />
         </div>
       ) : tonight ? (
-        <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
+        <TonightList route={tonight} level={level} onSelect={onSelect} onExit={onExitTonight} />
       ) : (
         <>
           <button
             type="button"
-            onClick={() => setExpanded((e) => !e)}
-            className="flex w-full items-baseline justify-between text-left"
+            {...drag.handlers}
+            className="flex w-full touch-none items-baseline justify-between text-left"
           >
             <h2 className="text-base font-semibold text-neutral-50">
               {items.length === 1 ? t("sheet.count1") : t("sheet.count", { n: items.length })}
@@ -210,7 +278,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
             )}
           </button>
 
-          <ul className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+          <ul className={`mt-3 space-y-1 overflow-y-auto overscroll-contain ${LIST_HEIGHT[level]}`}>
             {sorted.map((item) => (
               <li key={item.id}>
                 <button
@@ -222,13 +290,13 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-neutral-100">{item.ficha.que_es}</p>
                     <p className="truncate text-xs text-neutral-400">
-                      {SIZE_LABEL[item.size]}
+                      {t(`size.${item.size}`)}
                       {item.barrio ? ` · ${item.barrio}` : ""}
                     </p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-300">
                     <Dot item={item} now={now} />
-                    {countdownLabel(item, now).replace("En la acera hasta las 22 h", "En la acera")}
+                    {countdown(item, now, true)}
                   </span>
                 </button>
               </li>
@@ -242,12 +310,12 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
 
 function TonightList({
   route,
-  expanded,
+  level,
   onSelect,
   onExit,
 }: {
   route: TonightRoute;
-  expanded: boolean;
+  level: Level;
   onSelect: (id: string) => void;
   onExit?: () => void;
 }) {
@@ -275,7 +343,7 @@ function TonightList({
         )}
       </div>
 
-      <ol className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+      <ol className={`mt-3 space-y-1 overflow-y-auto overscroll-contain ${LIST_HEIGHT[level]}`}>
         {route.stops.map(({ item, leg }, i) => (
           <li key={item.id}>
             <button
@@ -289,7 +357,7 @@ function TonightList({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-neutral-100">{item.ficha.que_es}</p>
                 <p className="truncate text-xs text-neutral-400">
-                  {SIZE_LABEL[item.size]}
+                  {t(`size.${item.size}`)}
                   {item.barrio ? ` · ${item.barrio}` : ""}
                 </p>
               </div>
