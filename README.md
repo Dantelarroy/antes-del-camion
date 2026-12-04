@@ -19,8 +19,8 @@ Barcelona recogió **26.600 t** de muebles y trastos en 2026; **8.541 t (32%)** 
 
 | Frente | Qué cubre | Quién |
 |---|---|---|
-| A · IA y backend | Supabase, Edge Function de la ficha, publicar/reservar, Realtime | @Dantelarroy |
-| B · Mapa y UI | Vite + React + MapLibre, pins, onboarding, modo «esta noche», pulido | @Nicopiwi |
+| A · IA y backend | Supabase, route handlers de IA (ficha y búsqueda), publicar/reservar, puntos y canje, Realtime | @Dantelarroy |
+| B · Mapa y UI | Next.js + MapLibre, pins, onboarding, modo «esta noche», pulido | @Nicopiwi |
 | C · Datos y pitch | CSV → `segments.json`, Voronoi → `calendar.geojson`, filtro, semilla, pitch, video | @Dantelarroy |
 
 Etiquetas: `frente:*`, `owner:*`, `nunca-recortar`, `recorte-1..4` (orden en que se recorta si falta tiempo).
@@ -34,17 +34,19 @@ Milestones: bloques de minutos del plan (`00-15`, `15-50`, `50-90`, `90-110`, `1
 
 ### Orden de merge
 
-1. `feat/b-esqueleto` (Vite + MapLibre + deploy) y `feat/a-supabase` (tablas, bucket, auth).
+1. `feat/b-esqueleto` (Next.js + MapLibre + deploy en Vercel) y `feat/a-supabase` (tablas, bucket, auth, puntos).
 2. `feat/c-segments` antes que `feat/c-mosaico` y que el onboarding.
 3. `feat/a-ficha` antes que `feat/a-publicar-reservar`.
 4. Lo demás, en el orden de los milestones.
 
+El incentivo por puntos viaja ordenado en los PRs: `a-supabase` (columnas y `rewards`) → `a-ficha` (tamaño) → `a-publicar-reservar` (sumar puntos) → `a-reputacion` (saldo y canje) → `c-semilla` (recompensas de ejemplo) → `c-pitch` (slide).
+
 ## Estructura prevista
 
 ```
-/web        front (Vite + React + TS + Tailwind + MapLibre)
+/web        Next.js (App Router + TS + Tailwind + MapLibre) y API de IA en app/api
 /data       script CSV → segments.json + calendar.geojson
-/supabase   migraciones y Edge Function de la ficha
+/supabase   schema.sql (tablas, bucket, Realtime)
 /pitch      pitch en HTML exportado a PDF
 /docs       propuesta y spec
 ```
@@ -53,8 +55,8 @@ Milestones: bloques de minutos del plan (`00-15`, `15-50`, `50-90`, `90-110`, `1
 
 - [ ] Proyecto vacío en Supabase.
 - [ ] API key de OpenAI con saldo y acceso verificado a `gpt-6.1-terra` y `gpt-6-luna`.
-- [ ] Netlify o Cloudflare Pages con la CLI logueada.
-- [ ] Node 20+ en cada laptop.
+- [ ] Cuenta de Vercel (Hobby, gratis) y CLI logueada: `npm i -g vercel && vercel login`.
+- [ ] Node 22+ en cada laptop.
 - [ ] CSV del dataset descargado.
 
 ## Datos y licencia
