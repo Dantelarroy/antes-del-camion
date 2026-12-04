@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+.portal-marker {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 4px solid #0a0a0a;
+  box-shadow: 0 0 0 2px #fff, 0 0 16px rgba(255, 255, 255, 0.6);
+}
+
+/* Pins de muebles: miniatura con anillo de cuenta atrás */
+.pin {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.pin svg {
+  position: absolute;
+  inset: 0;
+}
+.pin-track {
+  fill: none;
+  stroke: rgba(10, 10, 10, 0.85);
+  stroke-width: 5;
+}
+.pin-ring {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.pin-thumb {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #262626;
+  color: #e5e5e5;
+  font-weight: 600;
+  font-size: 14px;
+}
+.pin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pin--reservado {
+  opacity: 0.55;
+}
+.pin--selected {
+  transform: scale(1.25);
+  z-index: 2;
+}
+.pin--acera::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  animation: pin-pulse 1.6s ease-out infinite;
+}
+@keyframes pin-pulse {
+  to {
+    box-shadow: 0 0 0 16px rgba(239, 68, 68, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin--acera::after {
+    animation: none;
+  }
+}
