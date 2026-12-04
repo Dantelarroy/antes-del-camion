@@ -25,6 +25,8 @@ export interface PortalDay {
   lon: number | null;
   barrio: string | null;
   url: string | null;
+  /** calcid del Ajuntament (= items.segment_id). Opcional: portales guardados antes no lo tienen. */
+  calcid?: string | null;
   /** Bloque visible, p. ej. "Via Laietana 22-30". */
   matched: string;
 }
@@ -90,6 +92,7 @@ function describe(seg: Segments, name: string, rows: Row[], row: Row, number: nu
     lon: row[LON],
     barrio: row[BARRIO] === null ? null : seg.barrios[row[BARRIO]],
     url: calcid ? `${seg.calcUrl ?? DEFAULT_CALC_URL}${calcid}` : null,
+    calcid,
     matched: `${name} ${blockRange(rows, row)}`,
   };
 }

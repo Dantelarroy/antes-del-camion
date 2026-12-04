@@ -62,6 +62,9 @@ export function useProfile() {
   const [ranking, setRanking] = useState<BarrioRank[]>(MOCK_RANKING);
   const [badges, setBadges] = useState<Set<Badge["id"]>>(new Set(["jueves"]));
   const [source, setSource] = useState<"supabase" | "mock">("mock");
+  const [reloadKey, setReloadKey] = useState(0);
+  /** Volver a leer el perfil (p. ej. tras validar un rescate real). */
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -97,7 +100,7 @@ export function useProfile() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   /** Rescate verificado: suma puntos, un mueble rescatado y uno más al barrio. */
   const addRescue = useCallback((points: number, barrio: string | null | undefined, badge?: Badge["id"]) => {
@@ -130,5 +133,5 @@ export function useProfile() {
     [profile.points],
   );
 
-  return { profile, rewards, ranking, badges, source, addRescue, redeem };
+  return { profile, rewards, ranking, badges, source, addRescue, redeem, reload };
 }

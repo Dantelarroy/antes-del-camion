@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Item } from "@/lib/types";
 import { DAY_LABELS } from "@/lib/days";
+import ItemActions from "./reservar/ItemActions";
 import { formatKm, type TonightRoute } from "@/lib/tonight";
 import {
   byUrgency,
@@ -17,12 +18,14 @@ interface Props {
   now: number;
   selected: Item | null;
   onSelect: (id: string | null) => void;
+  /** Refrescar la lista tras reservar, validar o «Ya lo bajé». */
+  onChanged?: () => void;
   /** Modo «esta noche»: lista en orden de ruta a pie. */
   tonight?: TonightRoute | null;
   onExitTonight?: () => void;
   /**
-   * Demo: «Lo quiero» muestra un código de 4 dígitos y simula la validación del donante.
-   * La reserva real (RPC) llega en feat/a-publicar-reservar y reemplaza esto.
+   * Solo sin Supabase (datos de prueba): «Lo quiero» muestra un código simulado y la
+   * validación dispara la celebración. Con Supabase se usa ItemActions (reserva real).
    */
   onRescue?: (item: Item) => void;
 }
@@ -57,11 +60,13 @@ function Detail({
   item,
   now,
   onClose,
+  onChanged,
   onRescue,
 }: {
   item: Item;
   now: number;
   onClose: () => void;
+  onChanged?: () => void;
   onRescue?: (item: Item) => void;
 }) {
   const [code, setCode] = useState<string | null>(null);
@@ -124,7 +129,9 @@ function Detail({
         <p className="text-sm text-neutral-300">{item.ficha.texto.es}</p>
       )}
 
-      {code ? (
+      {onRescue ? (
+        // Demo sin Supabase: código simulado y celebración (ver Explorer).
+        code ? (
         <div className="rounded-2xl bg-neutral-800 p-4 text-center">
           <p className="text-xs text-neutral-400">Reservado 2 h. Decile este código al donante en el portal:</p>
           <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-neutral-50">{code}</p>
@@ -143,19 +150,20 @@ function Detail({
           disabled={item.status === "reservado"}
           className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 active:scale-[0.99] disabled:bg-neutral-700 disabled:text-neutral-400"
           onClick={() =>
-            onRescue
-              ? setCode(String(Math.floor(1000 + Math.random() * 9000)))
-              : alert("Reservar llega en feat/a-publicar-reservar")
+            setCode(String(Math.floor(1000 + Math.random() * 9000)))
           }
         >
           {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
         </button>
+        )
+      ) : (
+        <ItemActions key={item.id} item={item} now={now} onChanged={onChanged} />
       )}
     </div>
   );
 }
 
-export default function ItemSheet({ items, now, selected, onSelect, tonight, onExitTonight, onRescue }: Props) {
+export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue }: Props) {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
@@ -173,7 +181,14 @@ export default function ItemSheet({ items, now, selected, onSelect, tonight, onE
       />
 
       {selected ? (
-        <Detail key={selected.id} item={selected} now={now} onClose={() => onSelect(null)} onRescue={onRescue} />
+        <Detail
+          key={selected.id}
+          item={selected}
+          now={now}
+          onClose={() => onSelect(null)}
+          onChanged={onChanged}
+          onRescue={onRescue}
+        />
       ) : tonight ? (
         <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
       ) : (

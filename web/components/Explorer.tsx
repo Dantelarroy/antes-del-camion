@@ -7,6 +7,7 @@ import DaySelector, { todayInMadrid } from "./DaySelector";
 import Onboarding from "./Onboarding";
 import PuntosSheet from "./PuntosSheet";
 import RescueCelebration from "./RescueCelebration";
+import PublicarLauncher from "./publicar/PublicarLauncher";
 import { setMosaicoPulse } from "./map/mosaico";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
@@ -20,8 +21,8 @@ import { urgencyOf } from "@/lib/urgency";
 import type { Item } from "@/lib/types";
 
 export default function Explorer() {
-  const { items: allItems, source } = useItems();
-  const { profile, rewards, ranking, badges, addRescue, redeem } = useProfile();
+  const { items: allItems, source, refresh } = useItems();
+  const { profile, rewards, ranking, badges, addRescue, redeem, reload } = useProfile();
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
   const [showPoints, setShowPoints] = useState(false);
@@ -76,7 +77,7 @@ export default function Explorer() {
     return () => setMosaicoPulse(null);
   }, [tonight]);
 
-  // Rescate verificado (demo hasta feat/a-publicar-reservar).
+  // Rescate simulado en modo datos de prueba (con Supabase lo hace ItemActions).
   const rescue = (item: Item) => {
     const sidewalkNow = urgencyOf(item, Date.now()) === "acera";
     const points = pointsForRescue(item, sidewalkNow);
@@ -125,11 +126,22 @@ export default function Explorer() {
           now={now}
           selected={selected}
           onSelect={setSelectedId}
+          onChanged={() => {
+            refresh();
+            reload();
+          }}
           tonight={route}
           onExitTonight={() => setTonight(false)}
-          onRescue={rescue}
+          onRescue={source === "mock" ? rescue : undefined}
         />
       )}
+
+      <PublicarLauncher
+        portal={portal}
+        hidden={onboarding || tonight}
+        onNeedPortal={() => (setSelectedId(null), setOnboarding(true))}
+        onPublished={refresh}
+      />
 
       {showBanner && (
         <div className="absolute inset-x-4 bottom-[13.5rem] z-20 mx-auto flex max-w-lg items-center gap-3 rounded-2xl bg-red-500/90 px-4 py-3 text-sm text-white shadow-lg backdrop-blur">
