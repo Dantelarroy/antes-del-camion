@@ -1,6 +1,7 @@
 // Día de recogida por portal a partir de /segments.json (frente C, data/out/segments.json).
 // Port a TypeScript de data/lookup.mjs (findDay, searchStreets) + búsqueda por ubicación.
-import type { CollectionDay, Day } from "./types";
+import type { FeatureCollection, Point } from "geojson";
+import type { CalendarCellProps, CollectionDay, Day } from "./types";
 
 // Fila de un tramo: [from, to, suffix, dayIdx, sacarDayIdx, lat, lon, barrioIdx, calcid]
 type Row = [number, number, string | null, number, number | null, number | null, number | null, number | null, string | null];
@@ -139,4 +140,36 @@ export function findNearest(seg: Segments, lat: number, lon: number): PortalDay 
   }
   if (!best) return null;
   return describe(seg, best.name, seg.streets[best.name], best.row, best.row[FROM]);
+}
+
+/** Link oficial de verificación del tramo en barcelona.cat. */
+export const calcLink = (seg: Pick<Segments, "calcUrl">, calcid: string): string =>
+  `${seg.calcUrl ?? DEFAULT_CALC_URL}${calcid}`;
+
+/**
+ * Un punto por tramo geocodificado, para la capa del mosaico (components/map/mosaico.ts).
+ * `rango` es el mismo bloque que muestra findDay (tramos consecutivos con el mismo día).
+ */
+export function toPointsGeoJSON(seg: Segments): FeatureCollection<Point, CalendarCellProps> {
+  const features: FeatureCollection<Point, CalendarCellProps>["features"] = [];
+  for (const [calle, rows] of Object.entries(seg.streets)) {
+    let lo = 0;
+    while (lo < rows.length) {
+      const first = rows[lo];
+      let hi = lo;
+      while (hi < rows.length - 1 && rows[hi + 1][DAY] === first[DAY] && rows[hi + 1][SACAR] === first[SACAR]) hi++;
+      const rango = blockRange(rows, first);
+      for (let i = lo; i <= hi; i++) {
+        const row = rows[i];
+        if (row[LAT] === null || row[LON] === null || row[CALCID] === null) continue;
+        features.push({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [row[LON], row[LAT]] },
+          properties: { segment_id: row[CALCID], day: seg.days[row[DAY]], calle, rango },
+        });
+      }
+      lo = hi + 1;
+    }
+  }
+  return { type: "FeatureCollection", features };
 }

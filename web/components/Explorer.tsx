@@ -3,6 +3,7 @@
 import { useState } from "react";
 import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
+import DaySelector from "./DaySelector";
 import Onboarding from "./Onboarding";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
@@ -35,6 +36,8 @@ export default function Explorer() {
         portal={mapPortal}
       />
 
+      {!onboarding && <DaySelector />}
+
       {onboarding ? (
         <Onboarding
           initial={portal}
@@ -50,7 +53,7 @@ export default function Explorer() {
         <ItemSheet items={items} now={now} selected={selected} onSelect={setSelectedId} />
       )}
 
-      <div className="absolute left-4 top-[5.5rem] z-10 flex flex-col items-start gap-2">
+      <div className="absolute left-4 top-[9.5rem] z-10 flex flex-col items-start gap-2">
         {portal && !onboarding && (
           <button
             type="button"

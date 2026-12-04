@@ -9,6 +9,7 @@ import { DAY_COLORS } from "@/lib/days";
 import type { CollectionDay } from "@/lib/types";
 import type { Item } from "@/lib/types";
 import { renderPin } from "./pinMarker";
+import { addMosaico } from "./map/mosaico";
 
 export interface MapViewProps {
   items: Item[];
@@ -108,6 +109,8 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
         },
         paint: { "text-color": "#0a0a0a" },
       });
+
+      void addMosaico(map, "clusters"); // mosaico de días, debajo de los muebles
 
       map.on("click", "clusters", async (e) => {
         const f = e.features?.[0];
@@ -222,5 +225,6 @@ export default function MapView({ items, now, selectedId, onSelect, portal }: Ma
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [portalKey]);
 
-  return <div ref={container} className="absolute inset-0" />;
+  // style: el CSS de maplibre (.maplibregl-map { position: relative }) gana a la utilidad de Tailwind.
+  return <div ref={container} className="absolute inset-0" style={{ position: "absolute" }} />;
 }

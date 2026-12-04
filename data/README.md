@@ -65,8 +65,9 @@ calles que empiezan por la consulta (o alguna de sus palabras).
 
 ## Uso en la app
 
-Cuando exista el esqueleto Next.js (#46), copiar `data/out/segments.json` a `web/public/`.
-No se crea `web/` ahora para no romper `create-next-app`.
+La app sirve una copia en `web/public/segments.json` (URL `/segments.json`). Tras regenerar los
+datos, actualizala con `node data/copy-to-web.mjs`. El port tipado de `lookup.mjs` vive en
+`web/lib/segments.ts` (`findDay`, `searchStreets`, `loadSegments`, `toPointsGeoJSON`).
 
 ## Fuente y licencia
 
