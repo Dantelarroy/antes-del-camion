@@ -18,7 +18,7 @@ import { DAY_COLORS } from "@/lib/days";
 import { useT } from "@/lib/i18n";
 import Header from "./Header";
 import Toast from "./Toast";
-import { matchMySearches, type SearchMatch } from "@/lib/realtime";
+import { matchMySearches, noticePublished, type PublishedNotice, type SearchMatch } from "@/lib/realtime";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
@@ -28,12 +28,17 @@ import { aplicarFiltro } from "@/lib/busqueda";
 import type { Item } from "@/lib/types";
 
 export default function Explorer() {
-  // Aviso de búsqueda guardada: el mueble nuevo llega por Realtime y se compara
-  // con mis búsquedas (ver lib/realtime.ts).
-  const [toast, setToast] = useState<SearchMatch | null>(null);
+  // Aviso de mueble nuevo: llega por Realtime y se compara con mis búsquedas
+  // (ver lib/realtime.ts). Si no casa con ninguna, avisa igual «X ha publicado …»
+  // cuando lo publica otro vecino.
+  const [toast, setToast] = useState<SearchMatch | PublishedNotice | null>(null);
   const originRef = useRef<[number, number] | null>(null);
   const onNewItem = useCallback((item: Item) => {
-    matchMySearches(item, originRef.current).then((m) => m && setToast(m));
+    (async () => {
+      const origin = originRef.current;
+      const aviso = (await matchMySearches(item, origin)) ?? (await noticePublished(item, origin));
+      if (aviso) setToast(aviso);
+    })().catch((e) => console.error("[aviso]", e));
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
   const { items: allItems, source, refresh } = useItems(onNewItem);

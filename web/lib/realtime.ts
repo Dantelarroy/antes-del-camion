@@ -1,4 +1,4 @@
-// Realtime (issue #9): pins en vivo y aviso de búsqueda guardada.
+// Realtime (issue #9): pins en vivo, aviso de búsqueda guardada y aviso «X ha publicado …».
 //
 // El match se hace en el cliente que RECIBE, no en el que publica: `saved_searches`
 // es privada por RLS (cada usuario ve solo las suyas), así que el que publica no
@@ -46,6 +46,28 @@ export interface SearchMatch {
   query: string;
   /** km desde el portal del vecino, si se conoce. */
   distanceKm: number | null;
+}
+
+/** Aviso de mueble nuevo publicado por otro vecino. */
+export interface PublishedNotice {
+  item: Item;
+  /** Alias de quien lo publicó; null si no puso nombre («Un vecino»). */
+  alias: string | null;
+  /** km desde el portal del vecino, si se conoce. */
+  distanceKm: number | null;
+}
+
+/** Aviso «X ha publicado …» para un mueble nuevo de otro vecino (nunca de los míos). */
+export async function noticePublished(item: Item, origin: [number, number] | null): Promise<PublishedNotice | null> {
+  if (!supabase) return null;
+  const uid = await currentUserId();
+  if (!uid || uid === item.owner) return null;
+  const { data } = await supabase.from("profiles").select("alias").eq("id", item.owner).maybeSingle();
+  return {
+    item,
+    alias: (data as { alias: string | null } | null)?.alias ?? null,
+    distanceKm: origin ? km(origin, [item.lon, item.lat]) : null,
+  };
 }
 
 /**

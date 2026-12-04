@@ -155,6 +155,8 @@ const es = {
   "cel.pointsWord": "puntos",
 
   "toast.wanted": "buscabas «{q}»",
+  "toast.published": "{name} ha publicado {item}",
+  "toast.someone": "Un vecino",
 
   "nr.title": "Esto no va a la calle",
   "nr.lead": "Llévalo a un punto verde: allí lo reciclan bien y es gratis.",
@@ -350,6 +352,8 @@ const ca: Record<StringKey, string> = {
   "cel.pointsWord": "punts",
 
   "toast.wanted": "buscaves «{q}»",
+  "toast.published": "{name} ha publicat {item}",
+  "toast.someone": "Un veí",
 
   "nr.title": "Això no va al carrer",
   "nr.lead": "Porta-ho a un punt verd: allà el reciclen bé i és gratuït.",
@@ -543,6 +547,8 @@ const en: Record<StringKey, string> = {
   "cel.pointsWord": "points",
 
   "toast.wanted": "you were looking for «{q}»",
+  "toast.published": "{name} posted {item}",
+  "toast.someone": "A neighbour",
 
   "nr.title": "This doesn't go on the street",
   "nr.lead": "Take it to a green point: they recycle it properly, for free.",
