@@ -5,6 +5,8 @@ import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector, { todayInMadrid } from "./DaySelector";
 import Onboarding from "./Onboarding";
+import PuntosSheet from "./PuntosSheet";
+import RescueCelebration from "./RescueCelebration";
 import { setMosaicoPulse } from "./map/mosaico";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
@@ -12,9 +14,24 @@ import type { PortalDay } from "@/lib/calendar";
 import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
+import { useProfile } from "@/lib/useProfile";
+import { pointsForRescue, type Badge } from "@/lib/points";
+import { urgencyOf } from "@/lib/urgency";
+import type { Item } from "@/lib/types";
 
 export default function Explorer() {
-  const { items, source } = useItems();
+  const { items: allItems, source } = useItems();
+  const { profile, rewards, ranking, badges, addRescue, redeem } = useProfile();
+  const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
+  const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
+  const [showPoints, setShowPoints] = useState(false);
+  const [celebration, setCelebration] = useState<{
+    item: Item;
+    points: number;
+    onSidewalk: boolean;
+    barrioCount: number | null;
+    badge?: Badge["id"];
+  } | null>(null);
   const now = useNow();
   const { portal, setPortal } = usePortal();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -59,6 +76,20 @@ export default function Explorer() {
     return () => setMosaicoPulse(null);
   }, [tonight]);
 
+  // Rescate verificado (demo hasta feat/a-publicar-reservar).
+  const rescue = (item: Item) => {
+    const sidewalkNow = urgencyOf(item, Date.now()) === "acera";
+    const points = pointsForRescue(item, sidewalkNow);
+    let badge: Badge["id"] | undefined;
+    if (sidewalkNow && !badges.has("nocturno")) badge = "nocturno";
+    else if (portal && item.collection_day === portal.day && !badges.has("jueves")) badge = "jueves";
+    const prev = ranking.find((r) => r.barrio === item.barrio)?.rescued ?? 0;
+    addRescue(points, item.barrio, badge);
+    setRescuedIds((s) => new Set(s).add(item.id));
+    setSelectedId(null);
+    setCelebration({ item, points, onSidewalk: sidewalkNow, barrioCount: item.barrio ? prev + 1 : null, badge });
+  };
+
   const enterTonight = () => {
     setSelectedId(null);
     setTonight(true);
@@ -96,6 +127,7 @@ export default function Explorer() {
           onSelect={setSelectedId}
           tonight={route}
           onExitTonight={() => setTonight(false)}
+          onRescue={rescue}
         />
       )}
 
@@ -111,9 +143,33 @@ export default function Explorer() {
         </div>
       )}
 
+      {showPoints && (
+        <PuntosSheet
+          profile={profile}
+          rewards={rewards}
+          ranking={ranking}
+          badges={badges}
+          myBarrio={portal?.barrio ?? null}
+          onRedeem={redeem}
+          onClose={() => setShowPoints(false)}
+        />
+      )}
+
+      {celebration && <RescueCelebration {...celebration} onClose={() => setCelebration(null)} />}
+
       <div
         className={`absolute left-4 z-10 flex flex-col items-start gap-2 ${tonight ? "top-[5.75rem]" : "top-[9.5rem]"}`}
       >
+        {!onboarding && (
+          <button
+            type="button"
+            onClick={() => setShowPoints(true)}
+            className="flex items-center gap-1.5 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs font-medium text-neutral-100 shadow backdrop-blur"
+          >
+            ⭐ {profile.points} pts
+            <span className="text-neutral-400">· {profile.items_rescued} rescatados</span>
+          </button>
+        )}
         {!onboarding && (
           <button
             type="button"

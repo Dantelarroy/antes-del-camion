@@ -108,3 +108,18 @@ body {
   font-weight: 700;
   color: #fafafa;
 }
+
+.celebrate {
+  animation: celebrate-in 380ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes celebrate-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate {
+    animation: none;
+  }
+}

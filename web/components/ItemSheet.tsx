@@ -20,6 +20,11 @@ interface Props {
   /** Modo «esta noche»: lista en orden de ruta a pie. */
   tonight?: TonightRoute | null;
   onExitTonight?: () => void;
+  /**
+   * Demo: «Lo quiero» muestra un código de 4 dígitos y simula la validación del donante.
+   * La reserva real (RPC) llega en feat/a-publicar-reservar y reemplaza esto.
+   */
+  onRescue?: (item: Item) => void;
 }
 
 const SIZE_LABEL = { pequeno: "Pequeño · 1 persona", grande: "Grande · 2 personas" } as const;
@@ -48,7 +53,18 @@ function Dot({ item, now }: { item: Item; now: number }) {
   );
 }
 
-function Detail({ item, now, onClose }: { item: Item; now: number; onClose: () => void }) {
+function Detail({
+  item,
+  now,
+  onClose,
+  onRescue,
+}: {
+  item: Item;
+  now: number;
+  onClose: () => void;
+  onRescue?: (item: Item) => void;
+}) {
+  const [code, setCode] = useState<string | null>(null);
   const phase = phaseOf(item, now);
   const u = urgencyOf(item, now);
   return (
@@ -108,19 +124,38 @@ function Detail({ item, now, onClose }: { item: Item; now: number; onClose: () =
         <p className="text-sm text-neutral-300">{item.ficha.texto.es}</p>
       )}
 
-      <button
-        type="button"
-        disabled={item.status === "reservado"}
-        className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 active:scale-[0.99] disabled:bg-neutral-700 disabled:text-neutral-400"
-        onClick={() => alert("Reservar llega en feat/a-publicar-reservar")}
-      >
-        {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
-      </button>
+      {code ? (
+        <div className="rounded-2xl bg-neutral-800 p-4 text-center">
+          <p className="text-xs text-neutral-400">Reservado 2 h. Decile este código al donante en el portal:</p>
+          <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-neutral-50">{code}</p>
+          <button
+            type="button"
+            onClick={() => onRescue?.(item)}
+            className="mt-3 w-full rounded-2xl bg-emerald-500 py-3 font-semibold text-neutral-950"
+          >
+            El donante validó el código
+          </button>
+          <p className="mt-2 text-[11px] text-neutral-500">Demo: en la app real lo valida el donante desde su móvil.</p>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={item.status === "reservado"}
+          className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 active:scale-[0.99] disabled:bg-neutral-700 disabled:text-neutral-400"
+          onClick={() =>
+            onRescue
+              ? setCode(String(Math.floor(1000 + Math.random() * 9000)))
+              : alert("Reservar llega en feat/a-publicar-reservar")
+          }
+        >
+          {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
+        </button>
+      )}
     </div>
   );
 }
 
-export default function ItemSheet({ items, now, selected, onSelect, tonight, onExitTonight }: Props) {
+export default function ItemSheet({ items, now, selected, onSelect, tonight, onExitTonight, onRescue }: Props) {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
@@ -138,7 +173,7 @@ export default function ItemSheet({ items, now, selected, onSelect, tonight, onE
       />
 
       {selected ? (
-        <Detail item={selected} now={now} onClose={() => onSelect(null)} />
+        <Detail key={selected.id} item={selected} now={now} onClose={() => onSelect(null)} onRescue={onRescue} />
       ) : tonight ? (
         <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
       ) : (
