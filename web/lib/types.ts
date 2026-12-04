@@ -1,8 +1,9 @@
 // Contrato compartido entre frente A (backend), B (UI) y C (datos).
 // Cambios aquí: avisar al equipo y mergear solos.
 
-export type Day = "lun" | "mar" | "mie" | "jue" | "vie";
-export type CollectionDay = Day | "demanda";
+// Mismos valores que items.collection_day y data/out/segments.json.
+export type Day = "lunes" | "martes" | "miercoles" | "jueves" | "viernes";
+export type CollectionDay = Day | "a_demanda";
 
 export type ItemStatus =
   | "anunciado"
@@ -13,7 +14,11 @@ export type ItemStatus =
 
 export type ItemSize = "pequeno" | "grande";
 
-/** Respuesta de /api/ficha (frente A). */
+/**
+ * Ficha guardada en `items.ficha` y que lee la UI.
+ * `/api/ficha` devuelve `FichaIA` (lib/ficha.ts, sigue docs/spec.md);
+ * `toSharedFicha()` la convierte a esta forma al publicar.
+ */
 export interface Ficha {
   que_es: string;
   estado: string;
@@ -30,20 +35,23 @@ export interface Ficha {
 export interface Item {
   id: string;
   owner: string;
-  photo_url: string;
+  photo_url: string | null;
   ficha: Ficha;
   size: ItemSize;
-  segment_id: string;
+  kg?: number | null; // solo informativo
+  segment_id: string; // calcid del Ajuntament (data/out/segments.json), único por tramo
   lat: number;
   lon: number;
+  barrio?: string | null;
   collection_day: CollectionDay;
-  deadline_at: string; // ISO
+  deadline_at: string | null; // ISO, día D a las 20:00; null en «a demanda»
   status: ItemStatus;
+  created_at?: string;
 }
 
 /** Propiedades de cada polígono de data/calendar.geojson (frente C). */
 export interface CalendarCellProps {
-  segment_id: string;
+  segment_id: string; // calcid del Ajuntament, igual que items.segment_id
   day: CollectionDay;
   calle: string;
   rango: string; // p. ej. "22-30"

@@ -2,21 +2,21 @@ import type { CollectionDay } from "./types";
 
 // Paleta Okabe-Ito (apta para daltonismo), una por día.
 export const DAY_COLORS: Record<CollectionDay, string> = {
-  lun: "#E69F00",
-  mar: "#56B4E9",
-  mie: "#009E73",
-  jue: "#F0E442",
-  vie: "#CC79A7",
-  demanda: "#8a8a8a",
+  lunes: "#E69F00",
+  martes: "#56B4E9",
+  miercoles: "#009E73",
+  jueves: "#F0E442",
+  viernes: "#CC79A7",
+  a_demanda: "#8a8a8a",
 };
 
 export const DAY_LABELS: Record<CollectionDay, string> = {
-  lun: "Lunes",
-  mar: "Martes",
-  mie: "Miércoles",
-  jue: "Jueves",
-  vie: "Viernes",
-  demanda: "A demanda",
+  lunes: "Lunes",
+  martes: "Martes",
+  miercoles: "Miércoles",
+  jueves: "Jueves",
+  viernes: "Viernes",
+  a_demanda: "A demanda",
 };
 
-export const DAYS = ["lun", "mar", "mie", "jue", "vie"] as const;
+export const DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes"] as const;
