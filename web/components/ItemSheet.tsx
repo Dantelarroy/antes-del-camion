@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Item } from "@/lib/types";
-import { DAY_LABELS } from "@/lib/days";
+import { useT } from "@/lib/i18n";
 import ItemActions from "./reservar/ItemActions";
 import { formatKm, type TonightRoute } from "@/lib/tonight";
 import {
@@ -70,6 +70,7 @@ function Detail({
   onRescue?: (item: Item) => void;
 }) {
   const [code, setCode] = useState<string | null>(null);
+  const { t, day } = useT();
   const phase = phaseOf(item, now);
   const u = urgencyOf(item, now);
   return (
@@ -101,7 +102,7 @@ function Detail({
           <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{item.ficha.medidas}</span>
         )}
         <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">
-          Recogida: {DAY_LABELS[item.collection_day]} 20-22 h
+          {t("sheet.pickup", { day: day(item.collection_day) })}
         </span>
       </div>
 
@@ -153,7 +154,7 @@ function Detail({
             setCode(String(Math.floor(1000 + Math.random() * 9000)))
           }
         >
-          {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
+          {item.status === "reservado" ? t("sheet.reserved") : t("sheet.want")}
         </button>
         )
       ) : (
@@ -165,6 +166,7 @@ function Detail({
 
 export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const { t } = useT();
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
 
@@ -199,10 +201,10 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
             className="flex w-full items-baseline justify-between text-left"
           >
             <h2 className="text-base font-semibold text-neutral-50">
-              {items.length} {items.length === 1 ? "mueble" : "muebles"} antes del camión
+              {items.length === 1 ? t("sheet.count1") : t("sheet.count", { n: items.length })}
             </h2>
             {onSidewalk > 0 && (
-              <span className="text-sm text-red-400">{onSidewalk} en la acera</span>
+              <span className="text-sm text-red-400">{t("sheet.sidewalk", { n: onSidewalk })}</span>
             )}
           </button>
 
@@ -247,16 +249,17 @@ function TonightList({
   onSelect: (id: string) => void;
   onExit?: () => void;
 }) {
+  const { t } = useT();
   const n = route.stops.length;
   return (
     <>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-neutral-50">🌙 Esta noche · 20-22 h</h2>
+          <h2 className="text-base font-semibold text-neutral-50">{t("tonight.title")}</h2>
           <p className="text-sm text-neutral-400">
             {n === 0
-              ? "Nada en la acera todavía. Volvé a mirar a las 20 h."
-              : `${n} ${n === 1 ? "cosa" : "cosas"} en la acera · ${formatKm(route.totalKm)} · ${route.minutes} min a pie`}
+              ? t("tonight.empty")
+              : t("tonight.summary", { n, km: formatKm(route.totalKm), min: route.minutes })}
           </p>
         </div>
         {onExit && (
@@ -265,7 +268,7 @@ function TonightList({
             onClick={onExit}
             className="shrink-0 rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-200 hover:bg-neutral-700"
           >
-            Salir
+            {t("tonight.exit")}
           </button>
         )}
       </div>

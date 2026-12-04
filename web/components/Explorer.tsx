@@ -13,7 +13,9 @@ import { setMosaicoPulse } from "./map/mosaico";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
 import type { PortalDay } from "@/lib/calendar";
-import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
+import { DAY_COLORS } from "@/lib/days";
+import { useT } from "@/lib/i18n";
+import Header from "./Header";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
@@ -41,6 +43,7 @@ export default function Explorer() {
     badge?: Badge["id"];
   } | null>(null);
   const now = useNow();
+  const { t, day } = useT();
   const { portal, setPortal } = usePortal();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(portal === null);
@@ -114,6 +117,8 @@ export default function Explorer() {
         route={mapRoute}
       />
 
+      <Header />
+
       {!onboarding && !tonight && <DaySelector />}
 
       {onboarding ? (
@@ -155,8 +160,8 @@ export default function Explorer() {
       {showBanner && (
         <div className="absolute inset-x-4 bottom-[13.5rem] z-20 mx-auto flex max-w-lg items-center gap-3 rounded-2xl bg-red-500/90 px-4 py-3 text-sm text-white shadow-lg backdrop-blur">
           <button type="button" onClick={enterTonight} className="flex-1 text-left">
-            <strong>Esta noche se enciende tu zona:</strong> {nearby} {nearby === 1 ? "cosa" : "cosas"} en la acera
-            a menos de 1 km. <span className="underline">Ver ruta</span>
+            <strong>{t("tonight.banner")}</strong> {t("tonight.bannerCount", { n: nearby })}{" "}
+            <span className="underline">{t("tonight.route")}</span>
           </button>
           <button type="button" onClick={() => setBannerClosed(true)} aria-label="Cerrar aviso" className="p-1">
             ✕
@@ -200,7 +205,7 @@ export default function Explorer() {
               tonight ? "bg-red-500 text-white" : "bg-neutral-900/85 text-neutral-200"
             }`}
           >
-            🌙 Esta noche
+            {t("tonight.button")}
             {!tonight && sidewalk.length > 0 && (
               <span className="rounded-full bg-red-500 px-1.5 text-[10px] text-white">{sidewalk.length}</span>
             )}
@@ -216,12 +221,12 @@ export default function Explorer() {
             className="flex items-center gap-2 rounded-full bg-neutral-900/85 px-3 py-1.5 text-xs text-neutral-200 shadow backdrop-blur"
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: DAY_COLORS[portal.day] }} />
-            Tu portal: {DAY_LABELS[portal.day]}
+            {t("portal.chip", { day: day(portal.day) })}
           </button>
         )}
         {source === "mock" && (
           <span className="pointer-events-none rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300">
-            datos de prueba
+            {t("mock")}
           </span>
         )}
       </div>

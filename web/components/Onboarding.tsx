@@ -9,7 +9,8 @@ import {
   type PortalDay,
   type Segments,
 } from "@/lib/calendar";
-import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
+import { DAY_COLORS } from "@/lib/days";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Portal ya confirmado (para mostrar el resultado al reabrir). */
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export default function Onboarding({ initial, onPreview, onDone, onClose }: Props) {
+  const { t } = useT();
   const [seg, setSeg] = useState<Segments | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [street, setStreet] = useState("");
@@ -101,9 +103,9 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
       ) : (
         <form onSubmit={submit} className="space-y-3">
           <div>
-            <h2 className="text-xl font-semibold text-neutral-50">¿Dónde está tu portal?</h2>
+            <h2 className="text-xl font-semibold text-neutral-50">{t("onb.title")}</h2>
             <p className="mt-1 text-sm text-neutral-400">
-              En Barcelona el día de los trastos depende del número de portal, no del barrio.
+              {t("onb.subtitle")}
             </p>
           </div>
 
@@ -114,16 +116,16 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
                 setStreet(e.target.value);
                 setStreetPicked(false);
               }}
-              placeholder={seg ? "Calle" : loadError ? "No se pudieron cargar las calles" : "Cargando calles…"}
+              placeholder={seg ? t("onb.street") : loadError ? "Error" : t("onb.loading")}
               disabled={!seg}
               autoComplete="off"
-              aria-label="Calle"
+              aria-label={t("onb.street")}
               className="min-w-0 flex-1 rounded-2xl bg-neutral-800 px-4 py-3 text-neutral-50 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-500"
             />
             <input
               value={number}
               onChange={(e) => setNumber(e.target.value.replace(/\D/g, ""))}
-              placeholder="N.º"
+              placeholder={t("onb.number")}
               inputMode="numeric"
               aria-label="Número de portal"
               className="w-20 rounded-2xl bg-neutral-800 px-4 py-3 text-neutral-50 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-500"
@@ -156,7 +158,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
             disabled={!seg}
             className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 disabled:opacity-50"
           >
-            Ver mi día
+            {t("onb.submit")}
           </button>
           <button
             type="button"
@@ -164,7 +166,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
             disabled={!seg || locating}
             className="w-full rounded-2xl py-2 text-sm text-neutral-300 hover:text-neutral-50 disabled:opacity-50"
           >
-            {locating ? "Buscando tu portal…" : "📍 Usar mi ubicación"}
+            {locating ? t("onb.locating") : t("onb.locate")}
           </button>
         </form>
       )}
@@ -173,6 +175,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
 }
 
 function Result({ p, onConfirm, onEdit }: { p: PortalDay; onConfirm: () => void; onEdit: () => void }) {
+  const { t, day } = useT();
   const demanda = p.day === "a_demanda";
   const color = DAY_COLORS[p.day];
   return (
@@ -181,22 +184,22 @@ function Result({ p, onConfirm, onEdit }: { p: PortalDay; onConfirm: () => void;
         <p className="text-sm text-neutral-400">{p.matched}{p.barrio ? ` · ${p.barrio}` : ""}</p>
         {demanda ? (
           <>
-            <h2 className="mt-1 text-2xl font-semibold text-neutral-50">Tu portal es «a demanda»</h2>
+            <h2 className="mt-1 text-2xl font-semibold text-neutral-50">{t("onb.demanda")}</h2>
             <p className="mt-2 text-sm text-neutral-300">
               Llamá al <strong>010</strong> (gratis) y sacalo
-              {p.sacarDay ? <> el <strong>{DAY_LABELS[p.sacarDay].toLowerCase()}</strong></> : " el día que te indiquen"}
+              {p.sacarDay ? <> el <strong>{day(p.sacarDay).toLowerCase()}</strong></> : " el día que te indiquen"}
               , de 20 a 22 h.
             </p>
           </>
         ) : (
           <h2 className="mt-1 text-2xl font-semibold leading-tight text-neutral-50">
-            Tu portal saca trastos los{" "}
+            {t("onb.result")}{" "}
             <span className="rounded-lg px-1.5" style={{ background: color, color: "#0a0a0a" }}>
-              {DAY_LABELS[p.day].toUpperCase()}
+              {day(p.day).toUpperCase()}
             </span>
           </h2>
         )}
-        {!demanda && <p className="mt-2 text-sm text-neutral-300">De 20 a 22 h, un solo día por semana.</p>}
+        {!demanda && <p className="mt-2 text-sm text-neutral-300">{t("onb.window")}</p>}
         {p.url && (
           <a
             href={p.url}
@@ -204,7 +207,7 @@ function Result({ p, onConfirm, onEdit }: { p: PortalDay; onConfirm: () => void;
             rel="noreferrer"
             className="mt-2 inline-block text-sm text-sky-400 underline underline-offset-2"
           >
-            Verificalo en el buscador del Ajuntament
+            {t("onb.verify")}
           </a>
         )}
       </div>
@@ -214,10 +217,10 @@ function Result({ p, onConfirm, onEdit }: { p: PortalDay; onConfirm: () => void;
         onClick={onConfirm}
         className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950"
       >
-        Ver qué hay cerca
+        {t("onb.confirm")}
       </button>
       <button type="button" onClick={onEdit} className="w-full py-1 text-sm text-neutral-400 hover:text-neutral-100">
-        No es mi portal
+        {t("onb.notmine")}
       </button>
     </div>
   );
