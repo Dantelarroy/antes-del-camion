@@ -23,7 +23,7 @@ Estados: `anunciado` → `reservado` → `rescatado`, o `anunciado` → `en_la_a
 
 - **Anunciado**: en el portal. Reservable desde que se publica hasta el día D a las 20:00.
 - **Reservado**: retención de 2 h. Si nadie retira, vuelve a anunciado y pasa al siguiente de la cola.
-- **Rescatado**: el rescatador dice un código de 4 dígitos y el donante lo valida. Suman kg el donante, el rescatador y el barrio.
+- **Rescatado**: el rescatador dice un código de 4 dígitos y el donante lo valida. Suman puntos el donante y el rescatador, y un mueble rescatado más para el barrio (ver «Incentivos»).
 - **En la acera**: el día D a las 20:00 sin reserva, el dueño toca «Ya lo bajé». De 20 a 22 h, para el primero que llegue.
 - **Se lo llevó el camión**: sin penalidad.
 
@@ -52,7 +52,7 @@ Estados: `anunciado` → `reservado` → `rescatado`, o `anunciado` → `en_la_a
 ### Donante (Marta)
 
 1. Botón de cámara. Foto comprimida en el cliente a ~1024 px.
-2. La ficha se arma en streaming: qué es, estado, medidas, kg, 1 o 2 personas, texto ES/CA/EN. Cada dato es un chip editable.
+2. La ficha se arma en streaming: qué es, estado, medidas, tamaño (1 o 2 personas para cargarlo), texto ES/CA/EN. Los kg son opcionales e informativos: no cuentan para nada. Cada dato es un chip editable.
 3. Filtro: nevera, aire acondicionado, escombros o sanitarios no se publican: «Esto no va a la calle», con el punto verde más cercano.
 4. Un toque para publicar. Cuenta atrás hasta el día D con barra de 3 fases (portal → acera → camión).
 5. El pin aparece en todos los mapas en tiempo real.
@@ -62,7 +62,7 @@ Estados: `anunciado` → `reservado` → `rescatado`, o `anunciado` → `en_la_a
 1. Mapa con bottom sheet ordenado por urgencia y cercanía.
 2. Búsqueda en lenguaje natural («un escritorio que pueda cargar solo, cerca de Gràcia») convertida en filtro por IA.
 3. «Lo quiero»: reserva de 2 h, mensaje de coordinación redactado por IA, código de 4 dígitos. Sin exponer teléfonos.
-4. En el portal, el código valida el rescate y suman los kg.
+4. En el portal, el código valida el rescate y suman los puntos.
 5. Modo «esta noche» (20-22 h): solo lo que está en la acera en las celdas del día, ordenado como ruta a pie.
 
 ## Mapa
@@ -87,40 +87,63 @@ Base oscura y desaturada; el color solo para el calendario y los muebles. Paleta
 ## Reputación
 
 - Solo cuenta lo verificado con el código de 4 dígitos.
-- Kg rescatados para donante, rescatador y barrio.
+- Muebles rescatados (conteo) para donante, rescatador y barrio. Ranking por barrio esta semana.
 - Fiabilidad = retiros completados / reservas. Cuenta nueva: 1 reserva activa; fiabilidad ≥80%: hasta 3.
 - Insignias: Rescatador nocturno, Vecino del jueves, Cero camión.
-- Para hoy: código, contador de kg y una insignia.
+- Para hoy: código, saldo de puntos, pantalla de canje y una insignia.
+
+## Incentivos
+
+Puntos canjeables por descuentos. La moneda es el tamaño del mueble, no los kg: el peso es difícil de estimar y nadie lo puede verificar.
+
+- **Se premia el rescate, nunca el tirar.** Solo puntúa un rescate verificado con el código de 4 dígitos. Si tirar diera puntos, la app premiaría generar residuo.
+- **Puntos por tamaño** (campo «1 o 2 personas» de la ficha): pequeño = **1 punto**, grande = **3 puntos**.
+  - +1 si se rescata «en la acera» (20-22 h).
+  - +2 al donante al ganar «Cero camión».
+  - Los ganan el donante y el rescatador por igual.
+- **Impacto = muebles rescatados** (conteo), por persona y por barrio. Sin kg en la UI. Las toneladas solo aparecen en el pitch, con las cifras oficiales de la ciudad.
+- **Canje** (en la demo, 3 recompensas rotuladas «ejemplo», de comercios ficticios):
+  - Propuesta al Ajuntament: que un rescate verificado cuente como uso de Punt Verd para la bonificación de la tasa de residuos. Verificar que la bonificación existe y su porcentaje antes del pitch.
+  - Comercio de barrio: descuentos en tiendas de segunda mano, tapicerías, carpinterías y talleres de reparación.
+  - Cadenas de muebles: partner posible. Sin logos ni nombres reales como si hubiera un acuerdo.
+- **Antifraude mínimo:**
+  - solo con el código validado;
+  - donante ≠ rescatador;
+  - el donante solo puede bajar el tamaño que puso la IA;
+  - máximo N rescates por día por cuenta.
 
 ## Stack
 
-- Front: Vite + React + TypeScript + Tailwind, SPA estática.
+- Front y API: Next.js (App Router) + TypeScript + Tailwind en `/web`, desplegado en Vercel (plan Hobby, gratis). MapLibre corre solo en el navegador: componente `'use client'` cargado con `dynamic(..., { ssr: false })`.
 - Mapa: maplibre-gl + OpenFreeMap + d3-delaunay + @turf/turf.
-- Backend: Supabase (Postgres, Storage, Realtime, auth anónima, Edge Function de la ficha).
+- Backend de datos: Supabase (Postgres, Storage, Realtime, auth anónima). El SQL vive en `/supabase/schema.sql`.
+- IA: route handlers de Next (`/web/app/api/ficha`, `/web/app/api/busqueda`) en Node. La key de OpenAI solo en las variables de entorno de Vercel.
 - Visión: OpenAI `gpt-6.1-terra` vía Responses API, imagen + Structured Outputs (`json_schema` strict), `reasoning.effort: "none"`. Objetivo <5 s.
 - Texto: `gpt-6-luna` (parsear búsquedas, redactar mensajes). Respaldo de la ficha: `gpt-6.2-sol`.
 - No usar `gpt-5`, `gpt-5-mini`, `gpt-5-nano` ni `o3` (se apagan el 11/12/2026).
-- Hosting: Cloudflare Pages o Netlify.
+- Hosting: Vercel, conectado al repo (preview por PR). Variables con `vercel env`.
+- Requisitos: Node 22+ y la CLI de Vercel (`npm i -g vercel`).
 
 ### Tablas mínimas
 
-- `profiles` (alias, portal_segment_id, kg_rescued, pickups_ok, pickups_total)
-- `items` (owner, photo_url, ficha jsonb, kg, segment_id, lat, lon, collection_day, deadline_at, status)
+- `profiles` (alias, portal_segment_id, points, items_rescued, pickups_ok, pickups_total)
+- `items` (owner, photo_url, ficha jsonb, size `pequeno`/`grande`, segment_id, lat, lon, collection_day, deadline_at, status)
 - `reservations` (item, collector, code, expires_at, status)
 - `saved_searches` (user, raw_text, filter jsonb)
+- `rewards` (id, titulo, comercio, costo_puntos, ejemplo bool)
 
 El match de búsquedas se hace en el cliente que publica y se emite por Realtime.
 
 ## Orden de recorte
 
 Nunca se recorta: foto → ficha, mosaico por día, fecha límite por portal.
-Si falta tiempo: 1) búsqueda en lenguaje natural, 2) modo «esta noche», 3) reputación (queda el contador de kg), 4) Realtime (el aviso se simula).
+Si falta tiempo: 1) búsqueda en lenguaje natural, 2) modo «esta noche», 3) reputación y canje (queda el saldo de puntos), 4) Realtime (el aviso se simula).
 
 ## Demo (2 min)
 
 - 0:00 El mosaico recorre la semana y para en viernes: 5.808 tramos esta noche; Via Laietana 26 es jueves, cuatro portales más abajo martes.
-- 0:20 Foto en vivo de una silla: ficha en streaming «~6 kg · 1 persona · ES/CA/EN», cuenta atrás.
-- 0:45 Suena el móvil del compañero (buscaba «silla para estudiar»): «Lo quiero», código, rescatado, +6 kg.
+- 0:20 Foto en vivo de una silla: ficha en streaming «silla · pequeño · 1 persona · ES/CA/EN», cuenta atrás.
+- 0:45 Suena el móvil del compañero (buscaba «silla para estudiar»): «Lo quiero», código, rescatado: +1 punto a cada uno, un mueble más rescatado en el barrio.
 - 1:10 Foto de una nevera: «Esto no va a la calle. Punto verde más cercano…»
 - 1:25 QR: el público escanea y sus portales se encienden.
 - 1:45 Cierre: «8.541 toneladas… falta un reloj compartido. Antes del camión es ese reloj.»
