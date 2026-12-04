@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector, { todayInMadrid } from "./DaySelector";
@@ -16,6 +16,8 @@ import type { PortalDay } from "@/lib/calendar";
 import { DAY_COLORS } from "@/lib/days";
 import { useT } from "@/lib/i18n";
 import Header from "./Header";
+import Toast from "./Toast";
+import { matchMySearches, type SearchMatch } from "@/lib/realtime";
 import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 import { useProfile } from "@/lib/useProfile";
@@ -25,7 +27,15 @@ import { aplicarFiltro } from "@/lib/busqueda";
 import type { Item } from "@/lib/types";
 
 export default function Explorer() {
-  const { items: allItems, source, refresh } = useItems();
+  // Aviso de búsqueda guardada: el mueble nuevo llega por Realtime y se compara
+  // con mis búsquedas (ver lib/realtime.ts).
+  const [toast, setToast] = useState<SearchMatch | null>(null);
+  const originRef = useRef<[number, number] | null>(null);
+  const onNewItem = useCallback((item: Item) => {
+    matchMySearches(item, originRef.current).then((m) => m && setToast(m));
+  }, []);
+  const closeToast = useCallback(() => setToast(null), []);
+  const { items: allItems, source, refresh } = useItems(onNewItem);
   const { profile, rewards, ranking, badges, addRescue, redeem, reload } = useProfile();
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
@@ -62,6 +72,9 @@ export default function Explorer() {
   // --- Modo «esta noche» ----------------------------------------------------
   const origin: [number, number] =
     portal && portal.lat !== null && portal.lon !== null ? [portal.lon, portal.lat] : BCN_CENTER;
+  useEffect(() => {
+    originRef.current = portal && portal.lat !== null && portal.lon !== null ? [portal.lon, portal.lat] : null;
+  }, [portal]);
   const sidewalk = onSidewalk(items, now);
   const sidewalkKey = sidewalk.map((i) => i.id).sort().join(",");
   const route = useMemo(
@@ -178,6 +191,18 @@ export default function Explorer() {
           myBarrio={portal?.barrio ?? null}
           onRedeem={redeem}
           onClose={() => setShowPoints(false)}
+        />
+      )}
+
+      {toast && (
+        <Toast
+          match={toast}
+          onClose={closeToast}
+          onOpen={() => {
+            setTonight(false);
+            setSelectedId(toast.item.id);
+            setToast(null);
+          }}
         />
       )}
 
