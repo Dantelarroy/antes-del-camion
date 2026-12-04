@@ -1,18 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t">
-  <title id="t">Antes del camión</title>
-  <!-- Portal de cinco franjas: un color por día de recogida (Okabe-Ito, igual que web/lib/days.ts). -->
-  <defs>
-    <clipPath id="portal">
-      <path d="M15 53V27a17 17 0 0 1 34 0v26z"/>
-    </clipPath>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0a0a0a"/>
-  <g clip-path="url(#portal)">
-    <rect x="15" y="8" width="7" height="46" fill="#E69F00"/>
-    <rect x="21.8" y="8" width="7" height="46" fill="#56B4E9"/>
-    <rect x="28.6" y="8" width="7" height="46" fill="#009E73"/>
-    <rect x="35.4" y="8" width="7" height="46" fill="#F0E442"/>
-    <rect x="42.2" y="8" width="6.8" height="46" fill="#CC79A7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Antes del camión">
+  <title>Antes del camión</title>
+  <!-- Isotipo: un vecino salva una silla mientras el camión se va. Trazo redondo, colores de los días. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.5" transform="translate(1 -6)">
+    <path stroke="#F0E442" d="M50 51H70M57 60H67"/>
+    <g stroke="#56B4E9">
+      <path d="M76 80V46a6 6 0 0 1 6-6h22v40"/>
+      <path d="M104 55h7l11 15v10"/>
+      <path d="M76 80H122"/>
+      <circle cx="88" cy="91" r="5.5"/>
+      <circle cx="113" cy="91" r="5.5"/>
+    </g>
+    <g stroke="#009E73">
+      <path d="M4 100H66"/>
+      <path d="M9 99l9-18 5-15M18 81l9 6 1 12M24 67l13 7"/>
+      <circle cx="25" cy="54" r="4" fill="#009E73"/>
+    </g>
+    <path stroke="#E69F00" d="M41 62V94M41 79H58V94"/>
   </g>
-  <rect x="9" y="53" width="46" height="3" rx="1.5" fill="#ededed"/>
 </svg>

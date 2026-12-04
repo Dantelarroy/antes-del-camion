@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img" aria-label="Antes del camión">
+  <title>Antes del camión</title>
+  <!-- Isotipo + wordmark. Texto con fuentes del sistema (macOS): Iowan Old Style itálica y Helvetica Neue. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.5" transform="translate(1 -6)">
+    <path stroke="#F0E442" d="M50 51H70M57 60H67"/>
+    <g stroke="#56B4E9">
+      <path d="M76 80V46a6 6 0 0 1 6-6h22v40"/>
+      <path d="M104 55h7l11 15v10"/>
+      <path d="M76 80H122"/>
+      <circle cx="88" cy="91" r="5.5"/>
+      <circle cx="113" cy="91" r="5.5"/>
+    </g>
+    <g stroke="#009E73">
+      <path d="M4 100H66"/>
+      <path d="M9 99l9-18 5-15M18 81l9 6 1 12M24 67l13 7"/>
+      <circle cx="25" cy="54" r="4" fill="#009E73"/>
+    </g>
+    <path stroke="#E69F00" d="M41 62V94M41 79H58V94"/>
+  </g>
+  <text x="140" y="84" fill="#141414" font-size="62" letter-spacing="-1"><tspan font-family="'Iowan Old Style', 'New York', Georgia, serif" font-style="italic">antes</tspan><tspan dx="14" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700">del camión</tspan></text>
+</svg>
