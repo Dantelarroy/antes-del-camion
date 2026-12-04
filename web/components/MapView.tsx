@@ -7,6 +7,7 @@ import type { FeatureCollection, Point } from "geojson";
 import { BCN_CENTER, MAP_STYLE, PIER_07 } from "@/lib/geo";
 import type { Item } from "@/lib/types";
 import { renderPin } from "./pinMarker";
+import { addMosaico } from "./map/mosaico";
 
 export interface MapViewProps {
   items: Item[];
@@ -105,6 +106,8 @@ export default function MapView({ items, now, selectedId, onSelect }: MapViewPro
         paint: { "text-color": "#0a0a0a" },
       });
 
+      void addMosaico(map, "clusters"); // mosaico de días, debajo de los muebles
+
       map.on("click", "clusters", async (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -195,5 +198,6 @@ export default function MapView({ items, now, selectedId, onSelect }: MapViewPro
     });
   }, [selectedId, items, ready]);
 
-  return <div ref={container} className="absolute inset-0" />;
+  // style: el CSS de maplibre (.maplibregl-map { position: relative }) gana a la utilidad de Tailwind.
+  return <div ref={container} className="absolute inset-0" style={{ position: "absolute" }} />;
 }
