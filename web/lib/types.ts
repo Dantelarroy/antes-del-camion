@@ -14,7 +14,11 @@ export type ItemStatus =
 
 export type ItemSize = "pequeno" | "grande";
 
-/** Respuesta de /api/ficha (frente A). */
+/**
+ * Ficha guardada en `items.ficha` y que lee la UI.
+ * `/api/ficha` devuelve `FichaIA` (lib/ficha.ts, sigue docs/spec.md);
+ * `toSharedFicha()` la convierte a esta forma al publicar.
+ */
 export interface Ficha {
   que_es: string;
   estado: string;
@@ -35,7 +39,7 @@ export interface Item {
   ficha: Ficha;
   size: ItemSize;
   kg?: number | null; // solo informativo
-  segment_id: string;
+  segment_id: string; // calcid del Ajuntament (data/out/segments.json), único por tramo
   lat: number;
   lon: number;
   barrio?: string | null;
@@ -47,7 +51,7 @@ export interface Item {
 
 /** Propiedades de cada polígono de data/calendar.geojson (frente C). */
 export interface CalendarCellProps {
-  segment_id: string;
+  segment_id: string; // calcid del Ajuntament, igual que items.segment_id
   day: CollectionDay;
   calle: string;
   rango: string; // p. ej. "22-30"
