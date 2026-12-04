@@ -13,13 +13,16 @@ import { VISIBLE_STATUSES } from "./urgency";
  */
 export function useItems(
   onNewItem?: (item: Item) => void,
+  onRescued?: (item: Item) => void,
 ): { items: Item[]; source: "supabase" | "mock"; refresh: () => void } {
   const [items, setItems] = useState<Item[]>(supabase ? [] : MOCK_ITEMS);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const onNewRef = useRef(onNewItem);
+  const onRescuedRef = useRef(onRescued);
   useEffect(() => {
     onNewRef.current = onNewItem;
+    onRescuedRef.current = onRescued;
   });
 
   useEffect(
@@ -35,6 +38,7 @@ export function useItems(
           return visible ? [...rest, c.item] : rest;
         });
         if (c.isNew && visible) onNewRef.current?.(c.item);
+        if (!c.isNew && c.item.status === "rescatado") onRescuedRef.current?.(c.item);
       }),
     [],
   );

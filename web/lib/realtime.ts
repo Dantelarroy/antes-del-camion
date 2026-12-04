@@ -76,3 +76,22 @@ export async function matchMySearches(item: Item, origin: [number, number] | nul
   }
   return null;
 }
+
+/**
+ * Si el mueble recién rescatado lo reservé yo, devuelve si fue «en la acera»
+ * (para los puntos de la celebración). null si no soy el rescatador.
+ */
+export async function myCompletedRescue(item: Item): Promise<{ fromAcera: boolean } | null> {
+  if (!supabase) return null;
+  const uid = await currentUserId();
+  if (!uid || uid === item.owner) return null;
+  const { data, error } = await supabase
+    .from("reservations")
+    .select("from_acera")
+    .eq("item", item.id)
+    .eq("collector", uid)
+    .eq("status", "completada")
+    .maybeSingle();
+  if (error || !data) return null;
+  return { fromAcera: !!(data as { from_acera: boolean | null }).from_acera };
+}
