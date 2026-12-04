@@ -1,8 +1,9 @@
 // Contrato compartido entre frente A (backend), B (UI) y C (datos).
 // Cambios aquí: avisar al equipo y mergear solos.
 
-export type Day = "lun" | "mar" | "mie" | "jue" | "vie";
-export type CollectionDay = Day | "demanda";
+// Mismos valores que items.collection_day y data/out/segments.json.
+export type Day = "lunes" | "martes" | "miercoles" | "jueves" | "viernes";
+export type CollectionDay = Day | "a_demanda";
 
 export type ItemStatus =
   | "anunciado"
@@ -30,15 +31,18 @@ export interface Ficha {
 export interface Item {
   id: string;
   owner: string;
-  photo_url: string;
+  photo_url: string | null;
   ficha: Ficha;
   size: ItemSize;
+  kg?: number | null; // solo informativo
   segment_id: string;
   lat: number;
   lon: number;
+  barrio?: string | null;
   collection_day: CollectionDay;
-  deadline_at: string; // ISO
+  deadline_at: string | null; // ISO, día D a las 20:00; null en «a demanda»
   status: ItemStatus;
+  created_at?: string;
 }
 
 /** Propiedades de cada polígono de data/calendar.geojson (frente C). */
