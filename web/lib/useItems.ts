@@ -1,22 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { MOCK_ITEMS } from "./mock";
 import type { Item } from "./types";
 import { VISIBLE_STATUSES } from "./urgency";
 
 /** Muebles visibles en el mapa. Realtime llega en feat/a-realtime. */
-export function useItems(): { items: Item[]; source: "supabase" | "mock" } {
+export function useItems(): { items: Item[]; source: "supabase" | "mock"; refresh: () => void } {
   const [items, setItems] = useState<Item[]>(supabase ? [] : MOCK_ITEMS);
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (!supabase) return;
+    const db = supabase;
     let cancelled = false;
-    supabase
-      .from("items")
-      .select("*")
-      .in("status", [...VISIBLE_STATUSES])
+    // Antes de leer, las reservas vencidas (2 h) devuelven su mueble al mapa.
+    db.rpc("liberar_vencidas")
+      .then(() => db.from("items").select("*").in("status", [...VISIBLE_STATUSES]))
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) {
@@ -29,9 +31,9 @@ export function useItems(): { items: Item[]; source: "supabase" | "mock" } {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [version]);
 
-  return { items, source: supabase ? "supabase" : "mock" };
+  return { items, source: supabase ? "supabase" : "mock", refresh };
 }
 
 /** Reloj que avanza cada minuto, para refrescar las cuentas atrás. */

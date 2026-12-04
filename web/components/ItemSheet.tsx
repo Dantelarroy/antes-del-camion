@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Item } from "@/lib/types";
 import { DAY_LABELS } from "@/lib/days";
+import ItemActions from "./reservar/ItemActions";
 import { formatKm, type TonightRoute } from "@/lib/tonight";
 import {
   byUrgency,
@@ -17,6 +18,8 @@ interface Props {
   now: number;
   selected: Item | null;
   onSelect: (id: string | null) => void;
+  /** Refrescar la lista tras reservar, validar o «Ya lo bajé». */
+  onChanged?: () => void;
   /** Modo «esta noche»: lista en orden de ruta a pie. */
   tonight?: TonightRoute | null;
   onExitTonight?: () => void;
@@ -48,7 +51,7 @@ function Dot({ item, now }: { item: Item; now: number }) {
   );
 }
 
-function Detail({ item, now, onClose }: { item: Item; now: number; onClose: () => void }) {
+function Detail({ item, now, onClose, onChanged }: { item: Item; now: number; onClose: () => void; onChanged?: () => void }) {
   const phase = phaseOf(item, now);
   const u = urgencyOf(item, now);
   return (
@@ -108,19 +111,12 @@ function Detail({ item, now, onClose }: { item: Item; now: number; onClose: () =
         <p className="text-sm text-neutral-300">{item.ficha.texto.es}</p>
       )}
 
-      <button
-        type="button"
-        disabled={item.status === "reservado"}
-        className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 active:scale-[0.99] disabled:bg-neutral-700 disabled:text-neutral-400"
-        onClick={() => alert("Reservar llega en feat/a-publicar-reservar")}
-      >
-        {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
-      </button>
+      <ItemActions key={item.id} item={item} now={now} onChanged={onChanged} />
     </div>
   );
 }
 
-export default function ItemSheet({ items, now, selected, onSelect, tonight, onExitTonight }: Props) {
+export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight }: Props) {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
   const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
@@ -138,7 +134,7 @@ export default function ItemSheet({ items, now, selected, onSelect, tonight, onE
       />
 
       {selected ? (
-        <Detail item={selected} now={now} onClose={() => onSelect(null)} />
+        <Detail item={selected} now={now} onClose={() => onSelect(null)} onChanged={onChanged} />
       ) : tonight ? (
         <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
       ) : (

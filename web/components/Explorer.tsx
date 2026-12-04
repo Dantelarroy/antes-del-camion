@@ -5,6 +5,7 @@ import MapClient from "./MapClient";
 import ItemSheet from "./ItemSheet";
 import DaySelector, { todayInMadrid } from "./DaySelector";
 import Onboarding from "./Onboarding";
+import PublicarLauncher from "./publicar/PublicarLauncher";
 import { setMosaicoPulse } from "./map/mosaico";
 import { useItems, useNow } from "@/lib/useItems";
 import { usePortal } from "@/lib/usePortal";
@@ -14,7 +15,7 @@ import { BCN_CENTER } from "@/lib/geo";
 import { isTonightWindow, km, onSidewalk, walkingRoute } from "@/lib/tonight";
 
 export default function Explorer() {
-  const { items, source } = useItems();
+  const { items, source, refresh } = useItems();
   const now = useNow();
   const { portal, setPortal } = usePortal();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -94,10 +95,18 @@ export default function Explorer() {
           now={now}
           selected={selected}
           onSelect={setSelectedId}
+          onChanged={refresh}
           tonight={route}
           onExitTonight={() => setTonight(false)}
         />
       )}
+
+      <PublicarLauncher
+        portal={portal}
+        hidden={onboarding || tonight}
+        onNeedPortal={() => (setSelectedId(null), setOnboarding(true))}
+        onPublished={refresh}
+      />
 
       {showBanner && (
         <div className="absolute inset-x-4 bottom-[13.5rem] z-20 mx-auto flex max-w-lg items-center gap-3 rounded-2xl bg-red-500/90 px-4 py-3 text-sm text-white shadow-lg backdrop-blur">
