@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+.portal-marker {
+  --day: #fff;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--day);
+  border: 4px solid #0a0a0a;
+  box-shadow: 0 0 0 2px var(--day), 0 0 24px var(--day);
+  animation: portal-glow 2.4s ease-in-out infinite;
+}
+@keyframes portal-glow {
+  50% {
+    box-shadow: 0 0 0 2px var(--day), 0 0 40px 8px var(--day);
+  }
+}
+
+/* Pins de muebles: miniatura con anillo de cuenta atrás */
+.pin {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.pin svg {
+  position: absolute;
+  inset: 0;
+}
+.pin-track {
+  fill: none;
+  stroke: rgba(10, 10, 10, 0.85);
+  stroke-width: 5;
+}
+.pin-ring {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.pin-thumb {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #262626;
+  color: #e5e5e5;
+  font-weight: 600;
+  font-size: 14px;
+}
+.pin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pin--reservado {
+  opacity: 0.55;
+}
+.pin--selected {
+  transform: scale(1.25);
+  z-index: 2;
+}
+.pin--acera::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  animation: pin-pulse 1.6s ease-out infinite;
+}
+@keyframes pin-pulse {
+  to {
+    box-shadow: 0 0 0 16px rgba(239, 68, 68, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin--acera::after {
+    animation: none;
+  }
+}
+
+.pin-stop {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fafafa;
+}
+
+.celebrate {
+  animation: celebrate-in 380ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes celebrate-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate {
+    animation: none;
+  }
+}
+
+/* Transiciones de los paneles */
+.sheet-in {
+  animation: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.fade-in {
+  animation: fade-in 220ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in,
+  .fade-in {
+    animation: none;
+  }
+}
