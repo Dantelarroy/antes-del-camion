@@ -29,6 +29,7 @@ create table public.items (
   size public.item_size not null,
   -- Solo informativo: no cuenta para puntos ni métricas.
   kg numeric,
+  -- calcid del Ajuntament (data/out/segments.json), único por tramo.
   segment_id text not null,
   lat double precision not null,
   lon double precision not null,
