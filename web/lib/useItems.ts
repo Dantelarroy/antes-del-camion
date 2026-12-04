@@ -1,16 +1,43 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { subscribeItems } from "./realtime";
 import { supabase } from "./supabase";
 import { MOCK_ITEMS } from "./mock";
 import type { Item } from "./types";
 import { VISIBLE_STATUSES } from "./urgency";
 
-/** Muebles visibles en el mapa. Realtime llega en feat/a-realtime. */
-export function useItems(): { items: Item[]; source: "supabase" | "mock"; refresh: () => void } {
+/**
+ * Muebles visibles en el mapa, en vivo por Realtime (insertar, actualizar o borrar
+ * pins sin recargar). `onNewItem` se llama con cada mueble recién publicado.
+ */
+export function useItems(
+  onNewItem?: (item: Item) => void,
+): { items: Item[]; source: "supabase" | "mock"; refresh: () => void } {
   const [items, setItems] = useState<Item[]>(supabase ? [] : MOCK_ITEMS);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const onNewRef = useRef(onNewItem);
+  useEffect(() => {
+    onNewRef.current = onNewItem;
+  });
+
+  useEffect(
+    () =>
+      subscribeItems((c) => {
+        if (c.type === "delete") {
+          setItems((list) => list.filter((i) => i.id !== c.id));
+          return;
+        }
+        const visible = VISIBLE_STATUSES.has(c.item.status);
+        setItems((list) => {
+          const rest = list.filter((i) => i.id !== c.item.id);
+          return visible ? [...rest, c.item] : rest;
+        });
+        if (c.isNew && visible) onNewRef.current?.(c.item);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!supabase) return;
