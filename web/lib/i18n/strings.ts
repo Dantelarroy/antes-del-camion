@@ -47,6 +47,11 @@ export const STRINGS = {
     "nr.directions": "Cómo llegar",
     "nr.finder": "Buscar puntos verdes en el mapa de Barcelona",
     "nr.paid": "¿Es mucho volumen? Servicio de recogida a domicilio de pago (en menos de 36 h)",
+
+    "qr.title": "Decidme dónde vivís y os digo vuestro día",
+    "qr.subtitle": "Escaneá con la cámara del móvil · sin registro",
+    "map.legend": "Días aproximados por proximidad. Confirmá en el link oficial.",
+    "loading": "Cargando el calendario…",
   },
   ca: {
     "app.tagline": "El calendari viu dels trastos de Barcelona",
@@ -93,6 +98,11 @@ export const STRINGS = {
     "nr.directions": "Com arribar-hi",
     "nr.finder": "Buscar punts verds al plànol de Barcelona",
     "nr.paid": "És molt volum? Servei de recollida a domicili de pagament (en menys de 36 h)",
+
+    "qr.title": "Digueu-me on viviu i us dic el vostre dia",
+    "qr.subtitle": "Escaneja amb la càmera del mòbil · sense registre",
+    "map.legend": "Dies aproximats per proximitat. Confirma-ho a l'enllaç oficial.",
+    "loading": "Carregant el calendari…",
   },
 } as const;
 

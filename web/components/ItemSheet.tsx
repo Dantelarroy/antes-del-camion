@@ -172,7 +172,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
 
   return (
     <section
-      className="absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur"
+      className="sheet-in absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur"
       aria-label="Muebles cerca"
     >
       <button
@@ -183,6 +183,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
       />
 
       {selected ? (
+        <div className="fade-in" key={`d-${selected.id}`}>
         <Detail
           key={selected.id}
           item={selected}
@@ -191,6 +192,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
           onChanged={onChanged}
           onRescue={onRescue}
         />
+        </div>
       ) : tonight ? (
         <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
       ) : (

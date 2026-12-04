@@ -77,7 +77,7 @@ export default function Onboarding({ initial, onPreview, onDone, onClose }: Prop
   }
 
   return (
-    <section className="absolute inset-x-0 bottom-0 z-30 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur">
+    <section className="sheet-in absolute inset-x-0 bottom-0 z-30 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur">
       {onClose && (
         <button
           type="button"
