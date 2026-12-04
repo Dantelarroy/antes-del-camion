@@ -28,6 +28,8 @@ interface Props {
    * validación dispara la celebración. Con Supabase se usa ItemActions (reserva real).
    */
   onRescue?: (item: Item) => void;
+  /** Mi usuario (para decir «por ti» en vez de mi alias); null en modo demo. */
+  me?: string | null;
 }
 
 const PHASES = ["phase.portal", "phase.acera", "phase.camion"] as const;
@@ -70,12 +72,14 @@ function Detail({
   onClose,
   onChanged,
   onRescue,
+  me,
 }: {
   item: Item;
   now: number;
   onClose: () => void;
   onChanged?: () => void;
   onRescue?: (item: Item) => void;
+  me?: string | null;
 }) {
   const [code, setCode] = useState<string | null>(null);
   const { t, day, lang } = useT();
@@ -93,6 +97,21 @@ function Detail({
             {countdown(item, now)}
           </p>
           {item.barrio && <p className="mt-0.5 truncate text-xs text-neutral-400">{item.barrio}</p>}
+          {/* Identidad: solo con Supabase (useItems añade los alias; en modo demo no existen). */}
+          {item.owner_alias !== undefined && (
+            <p className="mt-0.5 truncate text-xs text-neutral-300">
+              {t("who.postedBy", {
+                name: me && item.owner === me ? t("who.you") : item.owner_alias || t("who.neighbour"),
+              })}
+            </p>
+          )}
+          {item.owner_alias !== undefined && item.status === "reservado" && (
+            <p className="mt-0.5 truncate text-xs font-medium" style={{ color: URGENCY_COLORS.reservado }}>
+              {t("who.reservedBy", {
+                name: item.reserved_by_me ? t("who.you") : item.collector_alias || t("who.neighbour"),
+              })}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -173,7 +192,7 @@ function Detail({
   );
 }
 
-export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue }: Props) {
+export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue, me }: Props) {
   const [expanded, setExpanded] = useState(false);
   const { t } = useT();
   const countdown = useCountdown();
@@ -201,6 +220,7 @@ export default function ItemSheet({ items, now, selected, onSelect, onChanged, t
           onClose={() => onSelect(null)}
           onChanged={onChanged}
           onRescue={onRescue}
+          me={me}
         />
         </div>
       ) : tonight ? (

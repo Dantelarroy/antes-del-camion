@@ -166,6 +166,7 @@ export default function Explorer() {
           tonight={route}
           onExitTonight={() => setTonight(false)}
           onRescue={source === "mock" ? rescue : undefined}
+          me={uid}
         />
       )}
 
