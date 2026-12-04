@@ -1,0 +1,301 @@
+"use client";
+
+import { useState } from "react";
+import type { Item } from "@/lib/types";
+import { DAY_LABELS } from "@/lib/days";
+import ItemActions from "./reservar/ItemActions";
+import { formatKm, type TonightRoute } from "@/lib/tonight";
+import {
+  byUrgency,
+  countdownLabel,
+  phaseOf,
+  urgencyOf,
+  URGENCY_COLORS,
+} from "@/lib/urgency";
+
+interface Props {
+  items: Item[];
+  now: number;
+  selected: Item | null;
+  onSelect: (id: string | null) => void;
+  /** Refrescar la lista tras reservar, validar o «Ya lo bajé». */
+  onChanged?: () => void;
+  /** Modo «esta noche»: lista en orden de ruta a pie. */
+  tonight?: TonightRoute | null;
+  onExitTonight?: () => void;
+  /**
+   * Solo sin Supabase (datos de prueba): «Lo quiero» muestra un código simulado y la
+   * validación dispara la celebración. Con Supabase se usa ItemActions (reserva real).
+   */
+  onRescue?: (item: Item) => void;
+}
+
+const SIZE_LABEL = { pequeno: "Pequeño · 1 persona", grande: "Grande · 2 personas" } as const;
+const PHASES = ["Portal", "Acera", "Camión"] as const;
+
+function Thumb({ item, className }: { item: Item; className: string }) {
+  return (
+    <div className={`${className} grid shrink-0 place-items-center overflow-hidden bg-neutral-800 text-neutral-300`}>
+      {item.photo_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.photo_url} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <span className="text-xl font-semibold">{item.ficha.que_es.charAt(0)}</span>
+      )}
+    </div>
+  );
+}
+
+function Dot({ item, now }: { item: Item; now: number }) {
+  const u = urgencyOf(item, now);
+  return (
+    <span
+      className={`inline-block h-2 w-2 rounded-full ${u === "acera" ? "animate-pulse" : ""}`}
+      style={{ background: URGENCY_COLORS[u] }}
+    />
+  );
+}
+
+function Detail({
+  item,
+  now,
+  onClose,
+  onChanged,
+  onRescue,
+}: {
+  item: Item;
+  now: number;
+  onClose: () => void;
+  onChanged?: () => void;
+  onRescue?: (item: Item) => void;
+}) {
+  const [code, setCode] = useState<string | null>(null);
+  const phase = phaseOf(item, now);
+  const u = urgencyOf(item, now);
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-4">
+        <Thumb item={item} className="h-20 w-20 rounded-2xl" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold text-neutral-50">{item.ficha.que_es}</h2>
+          <p className="mt-0.5 flex items-center gap-2 text-sm" style={{ color: URGENCY_COLORS[u] }}>
+            <Dot item={item} now={now} />
+            {countdownLabel(item, now)}
+          </p>
+          {item.barrio && <p className="mt-0.5 truncate text-xs text-neutral-400">{item.barrio}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="-mr-1 -mt-1 rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{SIZE_LABEL[item.size]}</span>
+        <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{item.ficha.estado}</span>
+        {item.ficha.medidas && (
+          <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">{item.ficha.medidas}</span>
+        )}
+        <span className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-200">
+          Recogida: {DAY_LABELS[item.collection_day]} 20-22 h
+        </span>
+      </div>
+
+      {/* Barra de 3 fases: portal → acera → camión */}
+      <div>
+        <div className="flex gap-1">
+          {PHASES.map((p, i) => (
+            <div
+              key={p}
+              className="h-1.5 flex-1 rounded-full"
+              style={{ background: i <= phase ? URGENCY_COLORS[u === "reservado" ? "reservado" : i === 1 ? "acera" : "tranquilo"] : "#262626" }}
+            />
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-[11px] text-neutral-500">
+          {PHASES.map((p, i) => (
+            <span key={p} className={i === phase ? "text-neutral-200" : ""}>
+              {p}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {item.ficha.texto.es !== item.ficha.que_es && (
+        <p className="text-sm text-neutral-300">{item.ficha.texto.es}</p>
+      )}
+
+      {onRescue ? (
+        // Demo sin Supabase: código simulado y celebración (ver Explorer).
+        code ? (
+        <div className="rounded-2xl bg-neutral-800 p-4 text-center">
+          <p className="text-xs text-neutral-400">Reservado 2 h. Decile este código al donante en el portal:</p>
+          <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-neutral-50">{code}</p>
+          <button
+            type="button"
+            onClick={() => onRescue?.(item)}
+            className="mt-3 w-full rounded-2xl bg-emerald-500 py-3 font-semibold text-neutral-950"
+          >
+            El donante validó el código
+          </button>
+          <p className="mt-2 text-[11px] text-neutral-500">Demo: en la app real lo valida el donante desde su móvil.</p>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={item.status === "reservado"}
+          className="w-full rounded-2xl bg-neutral-50 py-3 font-semibold text-neutral-950 active:scale-[0.99] disabled:bg-neutral-700 disabled:text-neutral-400"
+          onClick={() =>
+            setCode(String(Math.floor(1000 + Math.random() * 9000)))
+          }
+        >
+          {item.status === "reservado" ? "Ya está reservado" : "Lo quiero"}
+        </button>
+        )
+      ) : (
+        <ItemActions key={item.id} item={item} now={now} onChanged={onChanged} />
+      )}
+    </div>
+  );
+}
+
+export default function ItemSheet({ items, now, selected, onSelect, onChanged, tonight, onExitTonight, onRescue }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const sorted = [...items].sort((a, b) => byUrgency(a, b, now));
+  const onSidewalk = items.filter((i) => urgencyOf(i, now) === "acera").length;
+
+  return (
+    <section
+      className="absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg rounded-t-3xl bg-neutral-900/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur"
+      aria-label="Muebles cerca"
+    >
+      <button
+        type="button"
+        onClick={() => (selected ? onSelect(null) : setExpanded((e) => !e))}
+        className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-neutral-700"
+        aria-label={expanded ? "Contraer" : "Expandir"}
+      />
+
+      {selected ? (
+        <Detail
+          key={selected.id}
+          item={selected}
+          now={now}
+          onClose={() => onSelect(null)}
+          onChanged={onChanged}
+          onRescue={onRescue}
+        />
+      ) : tonight ? (
+        <TonightList route={tonight} expanded={expanded} onSelect={onSelect} onExit={onExitTonight} />
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            className="flex w-full items-baseline justify-between text-left"
+          >
+            <h2 className="text-base font-semibold text-neutral-50">
+              {items.length} {items.length === 1 ? "mueble" : "muebles"} antes del camión
+            </h2>
+            {onSidewalk > 0 && (
+              <span className="text-sm text-red-400">{onSidewalk} en la acera</span>
+            )}
+          </button>
+
+          <ul className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+            {sorted.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(item.id)}
+                  className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-neutral-800"
+                >
+                  <Thumb item={item} className="h-11 w-11 rounded-xl" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-neutral-100">{item.ficha.que_es}</p>
+                    <p className="truncate text-xs text-neutral-400">
+                      {SIZE_LABEL[item.size]}
+                      {item.barrio ? ` · ${item.barrio}` : ""}
+                    </p>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-300">
+                    <Dot item={item} now={now} />
+                    {countdownLabel(item, now).replace("En la acera hasta las 22 h", "En la acera")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function TonightList({
+  route,
+  expanded,
+  onSelect,
+  onExit,
+}: {
+  route: TonightRoute;
+  expanded: boolean;
+  onSelect: (id: string) => void;
+  onExit?: () => void;
+}) {
+  const n = route.stops.length;
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-neutral-50">🌙 Esta noche · 20-22 h</h2>
+          <p className="text-sm text-neutral-400">
+            {n === 0
+              ? "Nada en la acera todavía. Volvé a mirar a las 20 h."
+              : `${n} ${n === 1 ? "cosa" : "cosas"} en la acera · ${formatKm(route.totalKm)} · ${route.minutes} min a pie`}
+          </p>
+        </div>
+        {onExit && (
+          <button
+            type="button"
+            onClick={onExit}
+            className="shrink-0 rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-200 hover:bg-neutral-700"
+          >
+            Salir
+          </button>
+        )}
+      </div>
+
+      <ol className={`mt-3 space-y-1 overflow-y-auto ${expanded ? "max-h-[50dvh]" : "max-h-[8.5rem]"}`}>
+        {route.stops.map(({ item, leg }, i) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(item.id)}
+              className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-neutral-800"
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-red-500/20 text-sm font-bold text-red-300">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-neutral-100">{item.ficha.que_es}</p>
+                <p className="truncate text-xs text-neutral-400">
+                  {SIZE_LABEL[item.size]}
+                  {item.barrio ? ` · ${item.barrio}` : ""}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs text-neutral-300">
+                {i === 0 ? "a " : "+"}
+                {formatKm(leg)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
