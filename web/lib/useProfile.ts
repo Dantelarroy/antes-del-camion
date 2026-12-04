@@ -20,6 +20,13 @@ export interface Reward {
   ejemplo: boolean;
 }
 
+export interface Redemption {
+  code: string;
+  titulo: string;
+  comercio: string;
+  created_at: string;
+}
+
 export interface BarrioRank {
   barrio: string;
   rescued: number;
@@ -56,12 +63,15 @@ function weekStart(): Date {
  * los puntos reales los suma el servidor en feat/a-publicar-reservar.
  * `addRescue` y `redeem` solo actualizan la vista (modo demo / optimista).
  */
-export function useProfile() {
+export function useProfile(portalDay?: string | null) {
   const [profile, setProfile] = useState<Profile>(MOCK_PROFILE);
   const [rewards, setRewards] = useState<Reward[]>(MOCK_REWARDS);
   const [ranking, setRanking] = useState<BarrioRank[]>(MOCK_RANKING);
   const [badges, setBadges] = useState<Set<Badge["id"]>>(new Set(["jueves"]));
   const [source, setSource] = useState<"supabase" | "mock">("mock");
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+  /** false si la migración de canje (redemptions + canjear) aún no está aplicada. */
+  const [canjeReal, setCanjeReal] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   /** Volver a leer el perfil (p. ej. tras validar un rescate real). */
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -91,7 +101,44 @@ export function useProfile() {
             setRanking([...counts].map(([barrio, rescued]) => ({ barrio, rescued })).sort((a, b) => b.rescued - a.rescued));
           }
         }
-        setBadges(new Set());
+        // Insignias a partir de los datos (solo cuenta lo verificado).
+        const [mine, rescues] = await Promise.all([
+          db.from("items").select("status").eq("owner", uid),
+          db
+            .from("reservations")
+            .select("from_acera, item:items(collection_day)")
+            .eq("collector", uid)
+            .eq("status", "completada"),
+        ]);
+        if (cancelled) return;
+        const earned = new Set<Badge["id"]>();
+        type Rescue = { from_acera: boolean | null; item: { collection_day: string } | { collection_day: string }[] | null };
+        for (const r of (rescues.data ?? []) as Rescue[]) {
+          if (r.from_acera) earned.add("nocturno");
+          const it = Array.isArray(r.item) ? r.item[0] : r.item;
+          if (portalDay && it?.collection_day === portalDay) earned.add("jueves");
+        }
+        const published = (mine.data ?? []) as { status: string }[];
+        if (published.length > 0 && published.every((i) => i.status === "rescatado")) earned.add("cero_camion");
+        setBadges(earned);
+
+        // Canjes anteriores (si la migración de canje está aplicada).
+        const red = await db
+          .from("redemptions")
+          .select("code, created_at, reward:rewards(titulo, comercio)")
+          .order("created_at", { ascending: false })
+          .limit(5);
+        if (cancelled) return;
+        setCanjeReal(!red.error);
+        if (!red.error) {
+          type Row = { code: string; created_at: string; reward: { titulo: string; comercio: string } | { titulo: string; comercio: string }[] | null };
+          setRedemptions(
+            ((red.data ?? []) as Row[]).map((x) => {
+              const rw = Array.isArray(x.reward) ? x.reward[0] : x.reward;
+              return { code: x.code, created_at: x.created_at, titulo: rw?.titulo ?? "", comercio: rw?.comercio ?? "" };
+            }),
+          );
+        }
         setSource("supabase");
       } catch (e) {
         console.error("[profile]", e);
@@ -100,7 +147,7 @@ export function useProfile() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, portalDay]);
 
   /** Rescate verificado: suma puntos, un mueble rescatado y uno más al barrio. */
   const addRescue = useCallback((points: number, barrio: string | null | undefined, badge?: Badge["id"]) => {
@@ -124,14 +171,32 @@ export function useProfile() {
   }, []);
 
   /** Canje: descuenta los puntos y devuelve un código para mostrar en el comercio. */
+  /**
+   * Canje: con la migración aplicada, la RPC `canjear` descuenta los puntos en la base
+   * y devuelve el código. Sin ella (o sin Supabase), solo se descuenta en la vista.
+   * Lanza un Error con el mensaje para el usuario si el canje no es posible.
+   */
   const redeem = useCallback(
-    (reward: Reward): string | null => {
-      if (profile.points < reward.costo_puntos) return null;
+    async (reward: Reward): Promise<string> => {
+      if (profile.points < reward.costo_puntos) {
+        throw new Error(`Te faltan ${reward.costo_puntos - profile.points} puntos para este canje.`);
+      }
+      if (supabase && canjeReal) {
+        const { data, error } = await supabase.rpc("canjear", { p_reward: reward.id });
+        if (error) throw new Error(error.message);
+        const row = (Array.isArray(data) ? data[0] : data) as { code: string; puntos_restantes: number };
+        setProfile((p) => ({ ...p, points: row.puntos_restantes }));
+        setRedemptions((r) => [
+          { code: row.code, titulo: reward.titulo, comercio: reward.comercio, created_at: new Date().toISOString() },
+          ...r,
+        ]);
+        return row.code;
+      }
       setProfile((p) => ({ ...p, points: p.points - reward.costo_puntos }));
       return `ADC-${Math.floor(1000 + Math.random() * 9000)}`;
     },
-    [profile.points],
+    [profile.points, canjeReal],
   );
 
-  return { profile, rewards, ranking, badges, source, addRescue, redeem, reload };
+  return { profile, rewards, ranking, badges, source, addRescue, redeem, reload, redemptions, canjeReal };
 }

@@ -36,7 +36,8 @@ export default function Explorer() {
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
   const { items: allItems, source, refresh } = useItems(onNewItem);
-  const { profile, rewards, ranking, badges, addRescue, redeem, reload } = useProfile();
+  const { portal, setPortal } = usePortal();
+  const { profile, rewards, ranking, badges, addRescue, redeem, reload, redemptions } = useProfile(portal?.day ?? null);
   const [rescuedIds, setRescuedIds] = useState<Set<string>>(new Set());
   const items = useMemo(() => allItems.filter((i) => !rescuedIds.has(i.id)), [allItems, rescuedIds]);
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
@@ -54,7 +55,6 @@ export default function Explorer() {
   } | null>(null);
   const now = useNow();
   const { t, day } = useT();
-  const { portal, setPortal } = usePortal();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(portal === null);
   // Portal que se está previsualizando en el onboarding (antes de confirmar).
@@ -190,6 +190,7 @@ export default function Explorer() {
           badges={badges}
           myBarrio={portal?.barrio ?? null}
           onRedeem={redeem}
+          redemptions={redemptions}
           onClose={() => setShowPoints(false)}
         />
       )}

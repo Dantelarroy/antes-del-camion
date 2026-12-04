@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BADGES, maxActiveReservations, reliability, type Badge } from "@/lib/points";
-import type { BarrioRank, Profile, Reward } from "@/lib/useProfile";
+import type { BarrioRank, Profile, Redemption, Reward } from "@/lib/useProfile";
 
 interface Props {
   profile: Profile;
@@ -10,12 +10,24 @@ interface Props {
   ranking: BarrioRank[];
   badges: Set<Badge["id"]>;
   myBarrio: string | null;
-  onRedeem: (r: Reward) => string | null;
+  onRedeem: (r: Reward) => Promise<string>;
+  redemptions?: Redemption[];
   onClose: () => void;
 }
 
-export default function PuntosSheet({ profile, rewards, ranking, badges, myBarrio, onRedeem, onClose }: Props) {
+export default function PuntosSheet({
+  profile,
+  rewards,
+  ranking,
+  badges,
+  myBarrio,
+  onRedeem,
+  redemptions = [],
+  onClose,
+}: Props) {
   const [redeemed, setRedeemed] = useState<{ reward: Reward; code: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const rel = reliability(profile.pickups_ok, profile.pickups_total);
   const maxRes = maxActiveReservations(profile.pickups_ok, profile.pickups_total);
   const top = ranking.slice(0, 5);
@@ -130,19 +142,41 @@ export default function PuntosSheet({ profile, rewards, ranking, badges, myBarri
                   </div>
                   <button
                     type="button"
-                    disabled={!can}
-                    onClick={() => {
-                      const code = onRedeem(r);
-                      if (code) setRedeemed({ reward: r, code });
+                    disabled={!can || busy !== null}
+                    onClick={async () => {
+                      setBusy(r.id);
+                      setError(null);
+                      try {
+                        setRedeemed({ reward: r, code: await onRedeem(r) });
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : "No se pudo canjear");
+                      } finally {
+                        setBusy(null);
+                      }
                     }}
                     className="shrink-0 rounded-full bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-950 disabled:bg-neutral-700 disabled:text-neutral-400"
                   >
-                    {r.costo_puntos} pts
+                    {busy === r.id ? "…" : `${r.costo_puntos} pts`}
                   </button>
                 </li>
               );
             })}
           </ul>
+        )}
+        {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+
+        {redemptions.length > 0 && (
+          <>
+            <h3 className="mt-6 text-sm font-semibold text-neutral-200">Tus canjes</h3>
+            <ul className="mt-2 space-y-1">
+              {redemptions.map((x) => (
+                <li key={x.code} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-neutral-300">
+                  <span className="font-mono font-semibold text-neutral-100">{x.code}</span>
+                  <span className="min-w-0 flex-1 truncate">{x.titulo}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </div>
