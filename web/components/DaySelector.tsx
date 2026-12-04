@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DAY_COLORS, DAYS } from "@/lib/days";
 import type { Day } from "@/lib/types";
 import { setMosaicoDay } from "./map/mosaico";
+import { useT } from "@/lib/i18n";
 
 const SHORT: Record<Day, string> = {
   lunes: "Lun",
@@ -30,6 +31,7 @@ export function todayInMadrid(now = new Date()): Day | null {
 const STEP_MS = 1000;
 
 export default function DaySelector() {
+  const { t } = useT();
   // null = vista semana (todos los días a 0,25).
   const [day, setDay] = useState<Day | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -118,7 +120,7 @@ export default function DaySelector() {
         </button>
       </div>
       <p className="rounded-full bg-neutral-900/70 px-3 py-0.5 text-[10px] text-neutral-300 backdrop-blur">
-        Días aproximados por proximidad. Confirmá en el link oficial.
+        {t("map.legend")}
       </p>
     </div>
   );
