@@ -5,7 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, MapLayerMouseEvent } from "maplibre-gl";
 import { DAY_COLORS, DAY_LABELS } from "@/lib/days";
 import type { CalendarCellProps, CollectionDay, Day } from "@/lib/types";
-import { calcLink, loadSegments, toPointsGeoJSON } from "@/lib/segments";
+import { calcLink, loadSegments, toPointsGeoJSON } from "@/lib/calendar";
 
 // MapLibre 6 + Turbopack: el worker se resuelve aparte (docs de maplibre-gl, «Turbopack (Next.js)»).
 // Sin esto el mapa no carga ni teselas ni GeoJSON («Worker failed to load»). Se ejecuta al importar
